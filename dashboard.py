@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 from pydantic import TypeAdapter, ValidationError
 
+from benchmarks.runner import BENCHMARK_PATH
 from core.executor import ExecutionResult
 from core.metrics import ExecutionMetrics, ModelPricing
 from core.planner import BelowConfidenceCondition
@@ -17,7 +18,6 @@ from core.providers import TokenUsage
 ROOT = Path(__file__).resolve().parent
 METRICS_DIRECTORY = ROOT / ".local" / "metrics"
 PRICING_PATH = ROOT / ".local" / "pricing.json"
-BENCHMARK_PATH = ROOT / ".local" / "benchmark" / "results.csv"
 
 NODE_LABELS = {
     "FAST_MODEL": "Fast model", "ADVANCED_MODEL": "Advanced model",

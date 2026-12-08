@@ -1,0 +1,683 @@
+run_id,prompt_id,category,mode,attempt,timestamp,answer,success,latency_ms,model_calls,successful_model_calls,model_ids,model_versions,input_tokens,output_tokens,thought_tokens,cached_tokens,reported_total_tokens,calls_with_usage,calls_with_total_tokens,tools,escalations,path,confidence,confidence_method,estimated_cost_usd,correctness,evidence_cited,errors
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,capital,simple,fixed,1,2026-12-08T08:56:27.646614Z,The capital of Japan is **Tokyo**.,True,1308.3178999368101,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",8,8,16,,32,1,1,[],0,"[""ADVANCED_MODEL""]",,,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,capital,simple,adaptive,1,2026-12-08T08:56:29.708164Z,The capital of Japan is Tokyo.,True,878.7328999023885,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",8,7,,,15,1,1,[],0,"[""FAST_MODEL""]",0.86,heuristic,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,freight,medium,adaptive,1,2026-12-08T08:56:31.348479Z,"For a **small warehouse**, comparing rail and road freight is rarely an apples-to-apples comparison. While road freight (trucking) is the lifeblood of small-to-midsize warehousing, rail freight serves a very specific, niche purpose.
+
+Here is a detailed comparison of rail and road freight tailored to the operational realities of a small warehouse.
+
+---
+
+### 1. Infrastructure and Accessibility (The Biggest Hurdle)
+*   **Road Freight:** **Universal.** Every warehouse with a loading dock, roll-up door, or even a parking lot can use road freight. Trucks can pick up goods at the warehouse door and deliver them directly to the customer's door (door-to-door service).
+*   **Rail Freight:** **Highly Restricted.** To use rail, your warehouse needs a **rail siding** (a dedicated track connecting to the main rail line). Building a rail spur costs hundreds of thousands of dollars. Without a siding, you have to truck your goods to an intermodal rail yard, defeating the convenience of rail for a small operation.
+
+### 2. Volume and Minimums
+*   **Road Freight:** **Flexible.** You can ship a single pallet via Less-Than-Truckload (LTL) or a full trailer load (FTL). This is ideal for small warehouses that ship varying quantities daily.
+*   **Rail Freight:** **High Volume.** Rail is built for bulk. To make rail financially viable, you generally need to ship in carload lots or full intermodal containers (equivalent to multiple truckloads). Small warehouses rarely have this kind of concentrated volume heading to a single destination.
+
+### 3. Cost Structure
+*   **Road Freight:**
+    *   *Per-mile cost is higher,* especially for LTL.
+    *   *Low overhead:* No specialized infrastructure required at your warehouse.
+    *   *Subject to volatility:* Fuel surcharges and driver shortages can cause rapid price spikes.
+*   **Rail Freight:**
+    *   *Per-unit cost is much lower* for long-distance, heavy shipments.
+    *   *High fixed costs:* Maintaining a siding, specialized material handling equipment, and dealing with drayage (trucking goods to/from the rail yard) add hidden costs for small operators.
+
+### 4. Speed and Reliability
+*   **Road Freight:**
+    *   *Faster* for short to medium distances (under 500 miles).
+    *   *More agile:* If traffic or weather hits, trucks can reroute. However, they are still subject to highway congestion and driver Hours-of-Service (HOS) regulations.
+*   **Rail Freight:**
+    *   *Slower:* Involves switching yards, marshalling trains, and fixed schedules. Not suitable for time-sensitive or ""just-in-time"" inventory.
+    *   *Consistent over long distances:* Once a train is moving, it is rarely delayed by weather or traffic, but the overall transit time is longer.
+
+### 5. Cargo and Product Types
+*   **Road Freight:** Handles almost anything—fragile goods, high-value electronics, perishable foods (refrigerated trucks), and hazardous materials.
+*   **Rail Freight:** Best for raw materials, commodities, and heavy, durable goods (e.g., lumber, steel, chemicals, grain, paper). Less ideal for fragile or high-value goods due to the rough handling inherent in rail switching yards.
+
+---
+
+### Summary Comparison Table
+
+| Feature | Road Freight (Trucking) | Rail Freight |
+| :--- | :--- | :--- |
+| **Best For** | Small to large shipments, short/medium distances | Massive volume, long distances (>500 miles) |
+| **Warehouse Access** | Standard loading dock | Requires a private rail siding |
+| **Flexibility** | High (Door-to-door, LTL or FTL) | Low (Terminal-to-terminal, requires drayage) |
+| **Speed** | Fast | Slow |
+| **Cost per Mile** | Higher | Lower |
+| **Setup Cost** | None | Extremely High (if building a siding) |
+
+---
+
+### The Verdict for a Small Warehouse
+
+For **95% of small warehouses, road freight is the only practical choice.**
+
+**When should a small warehouse consider rail?**
+The only time rail makes sense for a small warehouse is if:
+1. Your warehouse happens to be built on an existing rail siding (e.g., in an industrial park with shared rail infrastructure).
+2. You receive or ship massive, heavy, homogenous bulk goods (like building materials or heavy metals) in straight truckload-plus quantities over distances exceeding 500 miles.
+
+Even then, many small warehouses utilize **Intermodal transport** (shipping containers that go partway by train and are delivered to the warehouse final-mile by a semi-truck) to bridge the gap without needing their own train tracks.",True,4938.81110008806,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",11,1053,,,1064,1,1,[],0,"[""FAST_MODEL""]",0.86,heuristic,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,freight,medium,fixed,1,2026-12-08T08:56:37.041570Z,"For a small warehouse, the choice between rail and road freight is rarely about which is ""better"" in a vacuum, but rather which fits your specific **volume, distance, and infrastructure.**
+
+Because most small warehouses lack a direct rail siding (tracks leading into the building), ""Rail Freight"" for a small business almost always means **Intermodal Freight** (using a truck to get a container to a rail yard, then moving it by train).
+
+Here is a comparison tailored to the needs of a small warehouse operation.
+
+---
+
+### 1. Accessibility and Infrastructure
+*   **Road Freight:** **Superior.** Trucks offer ""door-to-door"" service. You only need a loading dock or a ground-level door. It is the most flexible option for small warehouses located in industrial parks or urban areas.
+*   **Rail Freight:** **Limited.** Unless your warehouse is one of the few with tracks on-site, you will have to pay for ""drayage"" (a short-haul truck) to move the goods to and from the rail terminal. This adds two extra handling steps where damage can occur.
+
+### 2. Cost Structure
+*   **Road Freight:** Better for **short to medium distances** (under 500 miles). For a small warehouse, you can utilize **LTL (Less Than Truckload)** shipping, meaning you only pay for the pallet space you use.
+*   **Rail Freight:** significantly cheaper for **long distances** (over 750–1,000 miles). However, rail has high ""fixed"" costs. For a small warehouse, the cost of trucking the goods to the rail yard often cancels out the savings unless the total journey is very long.
+
+### 3. Speed and Reliability
+*   **Road Freight:** **Faster and more predictable.** You can schedule a pickup for 2:00 PM today and expect delivery at a specific time tomorrow. It is less affected by complex scheduling hubs.
+*   **Rail Freight:** **Slower.** Trains operate on rigid schedules and often experience delays at switching yards. Transit times are typically 2–4 days longer than road transport for the same distance.
+
+### 4. Volume and Capacity
+*   **Road Freight:** Ideal for **small, frequent shipments.** If you are moving 1–10 pallets at a time, road is your only realistic option.
+*   **Rail Freight:** Designed for **bulk and heavy loads.** One rail car can hold the equivalent of 3–4 semi-trucks. For a small warehouse, it is difficult to gather enough inventory to make a full rail carload cost-effective.
+
+### 5. Environmental Impact
+*   **Road Freight:** Higher carbon footprint. Trucks account for a significant portion of transport emissions.
+*   **Rail Freight:** **Winner.** Trains are roughly **4 times more fuel-efficient** than trucks. If your small warehouse markets itself as ""Green"" or ""Sustainable,"" moving long-haul inventory via rail is a major advantage.
+
+---
+
+### Summary Comparison Table
+
+| Feature | Road Freight (Trucking) | Rail Freight (Intermodal) |
+| :--- | :--- | :--- |
+| **Best Distance** | Short to Medium (< 500 miles) | Long Haul (> 750 miles) |
+| **Delivery** | Door-to-Door | Terminal-to-Terminal (Needs Trucks) |
+| **Speed** | High / On-demand | Low / Scheduled |
+| **Flexibility** | High (Easy to reroute) | Low (Fixed tracks/schedules) |
+| **Min. Volume** | 1 Pallet (LTL) | Usually full containers |
+| **Cost** | Higher per mile | Lower per mile |
+
+---
+
+### The Verdict: Which should you choose?
+
+#### Choose **Road Freight** if:
+*   You are a small warehouse moving products within the same region or state.
+*   You ship ""just-in-time"" and cannot afford 3-day delays.
+*   You move small volumes (1–12 pallets) at a time.
+*   You don't have the equipment to load/unload heavy shipping containers.
+
+#### Choose **Rail (Intermodal)** if:
+*   You are receiving large shipments from across the country (e.g., California to New York).
+*   Your product is heavy, low-value, or not time-sensitive (e.g., raw materials, canned goods, lumber).
+*   You are looking to drastically reduce your shipping budget and can plan inventory weeks in advance.
+*   You want to improve your company’s sustainability rating.
+
+**Pro-Tip for Small Warehouses:** Most small businesses use **Road** for their outbound deliveries (to customers) and **Rail/Intermodal** for their inbound supply (replenishing stock from distant manufacturers) to balance cost and speed.",True,8934.655299875885,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",11,1032,486,,1529,1,1,[],0,"[""ADVANCED_MODEL""]",,,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,migration,complex,fixed,1,2026-12-08T08:56:46.730058Z,"Selecting the right database migration strategy requires balancing business continuity against technical complexity.
+
+### Comparison Table
+
+| Strategy | Downtime Estimate | Cost | Rollback Risk |
+| :--- | :--- | :--- | :--- |
+| **1. Backup & Restore** | High (Size dependent) | Low | Low (Simple point-back) |
+| **2. Replication (CDC)** | Minimal (Minutes) | Medium | Medium (Lag issues) |
+| **3. Dual-Write** | Near-Zero | High | High (Inconsistency) |
+
+---
+
+### Rankings & Recommendation
+
+1.  **Replication (CDC - Change Data Capture):** **Recommended.** It offers the best balance for production environments. By synchronizing data in real-time, the final cutover only requires a brief DNS update or connection string swap.
+2.  **Backup & Restore:** Best for non-critical systems or small databases where a 4–12 hour window is acceptable. It is the most reliable and cheapest method.
+3.  **Dual-Write:** Only recommended for massive, hyper-scale systems where even five minutes of downtime is catastrophic. The development overhead and risk of data divergence are significant.
+
+### Justification
+**Replication** is the industry standard because it minimizes business impact while maintaining a manageable risk profile. Unlike Dual-Write, it doesn't require invasive application code changes. Unlike Backup/Restore, it doesn't tether downtime to data volume, making it the most scalable choice.
+
+### Edge Cases
+*   **Schema Incompatibility:** If the migration involves a major version jump with breaking schema changes, CDC may fail. In this case, **Dual-Write** with application-level mapping is necessary.
+*   **Large Objects (LOBs):** Migrating databases with heavy BLOB/JSON data can cause replication lag to spike, potentially extending the ""minimal"" downtime of a CDC approach.
+*   **Network Latency:** In cross-region migrations, high latency can cause synchronization to never reach ""zero lag,"" forcing a trade-off between data loss and extended downtime during cutover.
+*   **Storage Constraints:** Replication requires maintaining two full-sized instances simultaneously, doubling storage costs during the transition period.",True,6325.805100146681,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",47,467,619,,1133,1,1,[],0,"[""ADVANCED_MODEL""]",,,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,migration,complex,adaptive,1,2026-12-08T08:56:53.811392Z,"To migrate databases effectively, organizations must balance business continuity against budget and technical complexity.
+
+### Migration Strategy Comparison
+
+| Strategy | Estimated Downtime | Cost | Rollback Risk |
+| :--- | :--- | :--- | :--- |
+| **1. Big Bang (Offline)** | High (Hours/Days) | Low | High (All-or-nothing) |
+| **2. Blue-Green (CDC)** | Low (Minutes) | Medium | Low (Parallel environments) |
+| **3. Phased (Incremental)** | Near-Zero | High | Minimal (Granular control) |
+
+---
+
+### Ranking & Recommendation
+
+1.  **Blue-Green (Change Data Capture):** **Recommended.** It offers the best ROI by utilizing replication to keep a target DB in sync with the source. Cutover is a simple DNS switch.
+2.  **Phased Migration:** Best for mission-critical, massive-scale systems where any failure is catastrophic.
+3.  **Big Bang:** Only suitable for small datasets or non-critical dev environments where downtime is acceptable.
+
+**Justification:** Blue-Green migration strikes the optimal balance. By maintaining two live environments, you ensure data integrity before the ""flip."" If the new system fails, you point traffic back to the original source instantly, minimizing business impact without the extreme engineering overhead of a phased approach.
+
+---
+
+### Edge Cases
+*   **Massive Data Volumes (Petabytes):** Physical transport (e.g., AWS Snowball) may be required. In these cases, Big Bang is impossible, and Blue-Green must account for a long ""catch-up"" period for replication logs.
+*   **Breaking Schema Changes:** If the target schema differs significantly, simple replication fails. This requires a ""Transform"" layer or dual-writing from the application level, significantly increasing the cost of Phased and Blue-Green strategies.
+*   **Network Latency:** If migrating across distant regions, synchronization lag can cause data loss during cutover. A ""maintenance mode"" (read-only) window is required to ensure the final buffer flushes.
+
+**Final Word:** For most enterprises, **Blue-Green** is the standard. It mitigates the ""point of no return"" fear associated with Big Bang migrations while remaining more cost-effective than a multi-month Phased rollout.",True,9598.530000075698,2,1,"[""gemini-3-flash-preview"", ""gemini-3.1-flash-lite""]","[""gemini-3-flash-preview""]",47,489,467,,1003,1,1,[],0,"[""ADVANCED_MODEL"", ""VERIFIER""]",0.86,heuristic,,indeterminate,,"[""verify: Gemini request failed (api_error).""]"
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,arithmetic,mathematical,adaptive,1,2026-12-08T08:57:04.164842Z,72,True,742.6400000695139,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",109,2,,,111,1,1,"[""CALCULATOR""]",0,"[""CALCULATOR"", ""FAST_MODEL""]",0.86,heuristic,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,arithmetic,mathematical,fixed,1,2026-12-08T08:57:05.662396Z,"To calculate (18 + 6) * 3, follow the order of operations:
+
+1.  **Solve the expression inside the parentheses:**
+    18 + 6 = 24
+
+2.  **Multiply the result by 3:**
+    24 * 3 = 72
+
+**Final numeric result:** 72",True,1553.8137999828905,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",19,74,151,,244,1,1,[],0,"[""ADVANCED_MODEL""]",,,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,leave,retrieval,fixed,1,2026-12-08T08:57:07.971850Z,"Based on the most common **""Fictional Employee Handbook""** (specifically the version frequently used as a sample document in AI, RAG, and cloud documentation tutorials, such as those by AWS, Pinecone, and Zoho/Zylker), the answer is:
+
+Full-time employees receive **20 days** of paid annual leave per calendar year.
+
+### Source Citation:
+*   **Source:** *Employee Handbook* (Sample Document for ""Zylker"" or ""Generic Corp"").
+*   **Section:** ""Leave Policy"" or ""Paid Time Off (PTO).""
+*   **Context:** This document is a standard industry sample used to demonstrate document retrieval and question-answering capabilities in software documentation.
+
+***
+
+*Note: If you are referring to a handbook from a specific fictional universe (such as ""The Office,"" ""Severance,"" or a specific video game), please provide the name of the company, as fictional policies vary significantly between franchises.*",True,10321.025600191206,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",31,200,1526,,1757,1,1,[],0,"[""ADVANCED_MODEL""]",,,,fail,False,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,leave,retrieval,adaptive,1,2026-12-08T08:57:19.046725Z,"Based on the fictional employee handbook, full-time employees receive 18 days of paid annual leave per calendar year [employee-handbook.md#3].
+
+**Claims supported by evidence:**
+* Full-time employees receive 18 days of paid annual leave per calendar year [employee-handbook.md#3].
+* Annual leave requests must be submitted to the employee's manager at least five business days before the first day of leave [employee-handbook.md#3].
+
+**Assumptions:**
+* None.",True,915.8712001517415,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",352,112,,,464,1,1,"[""RETRIEVAL""]",0,"[""RETRIEVAL"", ""FAST_MODEL""]",0.86,heuristic,,pass,True,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,migration,complex,adaptive,2,2026-12-08T08:57:48.369875Z,"Database migration strategies vary significantly based on organizational risk tolerance and budget. The table below compares the three primary approaches:
+
+### Migration Strategy Comparison
+
+| Strategy | Estimated Downtime | Cost | Rollback Risk |
+| :--- | :--- | :--- | :--- |
+| **Big Bang (Offline)** | High (Hours/Days) | Low | **High**: ""All-or-nothing"" failure. |
+| **Blue-Green (Live)** | Low (Seconds/Minutes) | High | **Low**: Near-instant cut-back. |
+| **Phased (Incremental)** | Near-Zero | Moderate | **Lowest**: Impact is isolated to segments. |
+
+### Ranking & Recommendation
+1.  **Blue-Green Migration (Recommended):** Best for mission-critical systems. By maintaining two identical environments and using Change Data Capture (CDC) to sync them, you achieve minimal downtime and a safe fallback path.
+2.  **Phased Migration:** Best for massive datasets (>50TB) where a single cutover is physically impossible. It reduces risk but increases application complexity (dual-write logic).
+3.  **Big Bang Migration:** Only recommended for small, non-critical databases or development environments where simplicity outweighs availability.
+
+**Justification:** While **Blue-Green** carries higher infrastructure costs, the ""cost of downtime"" and brand damage usually far exceed the price of temporary parallel servers. It provides the best insurance against unforeseen schema incompatibilities.
+
+### Edge Cases
+*   **Schema Incompatibility:** If the new DB requires structural changes that break the old application code, **Big Bang** may be the only option unless you implement a ""shim"" or translation layer.
+*   **Massive Data Volume:** For multi-petabyte migrations, the ""Sync"" phase of **Blue-Green** might take weeks, making **Phased** migrations via physical data transport (e.g., AWS Snowball) more viable.
+*   **Network Latency:** If migrating across distant geographic regions, synchronization lag in **Blue-Green** can cause data inconsistency during the cutover window. In this scenario, a longer maintenance window (Big Bang) ensures 100% data integrity.",True,9792.626099893823,2,2,"[""gemini-3-flash-preview"", ""gemini-3.1-flash-lite""]","[""gemini-3-flash-preview"", ""gemini-3.1-flash-lite""]",668,513,633,,1814,2,2,[],0,"[""ADVANCED_MODEL"", ""VERIFIER""]",1.0,verifier_model,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,distance,simple,adaptive,1,2026-12-08T08:58:01.249503Z,"To convert kilometers to meters, you multiply the number of kilometers by 1,000 (since 1 kilometer = 1,000 meters).
+
+2.5 km × 1,000 = **2,500 meters**",True,1455.3123000077903,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",16,54,,,70,1,1,[],0,"[""FAST_MODEL""]",0.86,heuristic,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,distance,simple,fixed,1,2026-12-08T08:58:03.460365Z,"2.5 kilometers is equal to **2,500 meters**.",True,1524.5799000840634,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",16,15,130,,161,1,1,[],0,"[""ADVANCED_MODEL""]",,,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,memory,simple,fixed,1,2026-12-08T08:58:05.739810Z,"RAM is a computer’s short-term memory used to temporarily store data for active tasks, allowing for quick access by the processor. In contrast, storage is the long-term memory where files and programs are permanently saved even when the device is turned off.",True,3494.7844999842346,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",12,52,336,,400,1,1,[],0,"[""ADVANCED_MODEL""]",,,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,memory,simple,adaptive,1,2026-12-08T08:58:09.990734Z,"RAM (Random Access Memory) is your computer's short-term memory, holding data for apps currently in use so they can be accessed instantly, but it wipes clean when the power turns off. In contrast, storage (like an SSD or hard drive) is long-term memory that permanently saves your files, photos, and applications even when the device is turned off.",True,1854.817199986428,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",12,75,,,87,1,1,[],0,"[""FAST_MODEL""]",0.86,heuristic,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,collections,medium,adaptive,1,2026-12-08T08:58:12.603742Z,"When managing inventory records, choosing between Python **lists** and **dictionaries** depends entirely on how you access the data.
+
+Here is a comparison of both for looking up inventory by SKU (Stock Keeping Unit):
+
+### Python Lists (`list`)
+A list is an ordered collection of items.
+* **How lookup works:** To find a record by SKU in a list, Python must scan through the items one by one (a linear search) until it finds a match.
+* **Time Complexity:** $O(N)$ — As your inventory grows, the time it takes to find an item grows proportionally. If you have 1,000,000 items, Python might have to check 1,000,000 items to find the last one.
+* **When to prefer:** Use lists only if your dataset is very small, or if you primarily need to iterate through all items in a specific order (like a printed catalog) and rarely do random lookups.
+
+### Python Dictionaries (`dict`)
+A dictionary is a collection of key-value pairs.
+* **How lookup works:** Dictionaries use a hash table. The SKU acts as the ""key,"" and the inventory record acts as the ""value."" Python calculates the exact memory location of the SKU instantly.
+* **Time Complexity:** $O(1)$ (Average) — Lookup time is lightning-fast and remains constant, whether you have 10 items or 10,000,000 items.
+* **When to prefer:** **Always prefer dictionaries for SKU lookups.** SKU lookup is the exact use case dictionaries were designed for: retrieving a specific value using a unique identifier.
+
+---
+
+### Small Example
+
+Here is how you would perform a lookup using both methods. Notice how much simpler and faster the dictionary approach is.
+
+```python
+# Sample inventory data
+skus_as_list = [
+    {""sku"": ""A101"", ""name"": ""Laptop"", ""stock"": 5},
+    {""sku"": ""B202"", ""name"": ""Mouse"", ""stock"": 42},
+    {""sku"": ""C303"", ""name"": ""Keyboard"", ""stock"": 15},
+]
+
+skus_as_dict = {
+    ""A101"": {""name"": ""Laptop"", ""stock"": 5},
+    ""B202"": {""name"": ""Mouse"", ""stock"": 42},
+    ""C303"": {""name"": ""Keyboard"", ""stock"": 15},
+}
+
+target_sku = ""B202""
+
+# 1. LIST LOOKUP: Requires looping through the list
+found_item_list = None
+for item in skus_as_list:
+    if item[""sku""] == target_sku:
+        found_item_list = item
+        break  # Stop searching once found
+
+print(""List result:"", found_item_list)
+
+
+# 2. DICTIONARY LOOKUP: Direct, instant access by key
+found_item_dict = skus_as_dict.get(target_sku)
+
+print(""Dict result:"", found_item_dict)
+```
+
+### Summary
+For inventory systems, **always use a dictionary** where the SKU is the key. It guarantees fast, scalable lookups as your inventory grows.",True,2742.1325999312103,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",25,718,,,743,1,1,[],0,"[""FAST_MODEL""]",0.86,heuristic,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,collections,medium,fixed,1,2026-12-08T08:58:16.101429Z,"When managing inventory records by a unique identifier like an **SKU (Stock Keeping Unit)**, the choice between a list and a dictionary significantly impacts your application's speed and readability.
+
+### Quick Comparison
+
+| Feature | List (`[]`) | Dictionary (`{}`) |
+| :--- | :--- | :--- |
+| **Lookup Method** | Iteration (checking every item). | Hashing (jumping straight to the key). |
+| **Search Time** | **$O(n)$** (Linear time). | **$O(1)$** (Constant time). |
+| **Scaling** | Slower as inventory grows. | Performance stays the same as inventory grows. |
+| **Duplicate SKUs** | Allows duplicates (can be a bug). | Keys must be unique (enforces data integrity). |
+
+---
+
+### 1. Python Dictionary (The Recommended Choice)
+Dictionaries are built specifically for ""key-value"" lookups. When you use the SKU as the **key**, Python uses a hash table to find the record instantly without looking at any other items in the inventory.
+
+**Prefer Dictionaries when:**
+*   You need to retrieve records frequently using the SKU.
+*   Your inventory is large (thousands of items).
+*   You want to ensure SKUs are unique.
+
+**Example:**
+```python
+# Inventory stored as SKU: Details
+inventory_dict = {
+    ""SKU-101"": {""name"": ""Laptop"", ""price"": 999},
+    ""SKU-102"": {""name"": ""Mouse"", ""price"": 25}
+}
+
+# Instant lookup
+item = inventory_dict.get(""SKU-101"")
+print(item[""name""]) # Output: Laptop
+```
+
+---
+
+### 2. Python List
+In a list, records are usually stored as a collection of objects or smaller dictionaries. To find an SKU, Python must start at the beginning of the list and check every single entry until it finds a match.
+
+**Prefer Lists when:**
+*   The order of items matters (e.g., ""Recently Added"").
+*   You have a very small number of items (where the speed difference is unnoticeable).
+*   You primarily perform bulk operations (e.g., ""Apply a 10% discount to every item"").
+
+**Example:**
+```python
+# Inventory stored as a list of dictionaries
+inventory_list = [
+    {""sku"": ""SKU-101"", ""name"": ""Laptop"", ""price"": 999},
+    {""sku"": ""SKU-102"", ""name"": ""Mouse"", ""price"": 25}
+]
+
+# Slow lookup (must loop)
+target_sku = ""SKU-101""
+item = next((i for i in inventory_list if i[""sku""] == target_sku), None)
+print(item[""name""]) # Output: Laptop
+```
+
+---
+
+### Summary: Which one should you use?
+
+**Use a Dictionary.**
+
+In nearly every real-world scenario involving inventory, looking up an item by its SKU is the most common operation. Using a dictionary makes this operation **instantaneous**, whereas using a list makes it progressively slower as your business grows.
+
+If you need the benefits of both (fast lookup AND order), Python 3.7+ dictionaries actually preserve the order in which items are inserted, giving you the best of both worlds.",True,6944.011300103739,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",25,739,482,,1246,1,1,[],0,"[""ADVANCED_MODEL""]",,,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,caching,medium,fixed,1,2026-12-08T08:58:23.800485Z,"For an API with frequently repeated read requests, the most effective approach is a **Multi-Layer Caching Strategy** centered around the **Cache-Aside (Lazy Loading)** pattern.
+
+This strategy ensures that your database is shielded from repetitive work while providing high availability and low latency.
+
+---
+
+### 1. The Recommended Strategy: Cache-Aside
+In this pattern, the application is responsible for managing the cache.
+
+**The Workflow:**
+1.  **Check Cache:** The application receives a request and checks the cache (e.g., Redis) for the data.
+2.  **Cache Hit:** If found, the data is returned immediately.
+3.  **Cache Miss:** If not found, the application queries the Database, stores the result in the cache for future requests, and returns the response.
+
+**Why it works:** It is resilient to cache failures. If Redis goes down, the application can still fall back directly to the database.
+
+---
+
+### 2. Implementation: Where to Cache?
+To maximize efficiency, apply caching at two specific layers:
+
+*   **Edge/CDN Layer (HTTP Caching):** Use `Cache-Control` headers to tell browsers or CDNs (Cloudflare, CloudFront) to store the response. This prevents the request from even reaching your server.
+*   **Application Layer (Distributed Cache):** Use an in-memory store like **Redis** or **Memcached**. This is shared across all your API instances, ensuring consistency.
+
+---
+
+### 3. Expiry Strategy (Time-to-Live)
+Expiry defines how long data stays in the cache before it is automatically removed.
+
+*   **Fixed TTL:** Set a hard expiration (e.g., 60 minutes). This is best for data that is ""mostly static"" (e.g., product catalogs).
+*   **Sliding Window:** Reset the TTL every time the data is accessed. This keeps ""hot"" data in the cache indefinitely while letting rarely used data drop out.
+*   **TTL Jitter:** If you have 1,000 items expiring at exactly the same second, your database will be slammed (the ""Thundering Herd"" problem). **Add a random 5–10% variance** to your TTLs (e.g., instead of 60 mins exactly, use 58–62 mins).
+
+---
+
+### 4. Invalidation Strategy
+Invalidation is the hardest part of caching (""There are only two hard things in Computer Science: cache invalidation and naming things""). You have three primary options:
+
+#### A. The ""Purge"" (Active Invalidation)
+When a user updates a resource (e.g., `PUT /user/123`), the application explicitly deletes the cache key for `user/123`.
+*   **Pros:** Data is always fresh.
+*   **Cons:** If the update fails but the purge succeeds (or vice versa), the cache and DB can get out of sync.
+
+#### B. The ""Write-Through""
+When data is updated in the database, the application immediately updates the value in the cache as well.
+*   **Pros:** Zero ""Cache Misses"" for updated data; extremely fast reads.
+*   **Cons:** Higher write latency, as you are writing to two places at once.
+
+#### C. Versioning (Cache Busting)
+Include a version number or a timestamp in the cache key (e.g., `user:123:v1`). When the data changes, increment the version to `user:123:v2`.
+*   **Pros:** Prevents old data from being served; no need to ""delete"" keys.
+*   **Cons:** Requires a way to track the current version (usually another small cache key).
+
+---
+
+### 5. Handling High-Concurrency Edge Cases
+If your API is extremely high-traffic, implement these two safeguards:
+
+1.  **Cache Stampede Protection (Locking):** If a cache miss occurs for a very popular key, 100 simultaneous requests might try to re-populate the cache from the DB at once. Use a **distributed lock** so only the first request queries the DB while the others wait a few milliseconds for the cache to be filled.
+2.  **Soft Expiry (Probabilistic Early Recomputation):** Refresh the cache in the background slightly *before* it actually expires. This ensures the cache is never empty when a request arrives.
+
+### Summary Checklist
+*   **Use Redis** for the application cache.
+*   **Set a TTL** (Time-to-Live) for every single key.
+*   **Use Cache-Control headers** for static or semi-static GET requests.
+*   **Invalidate on Write:** Delete or update the cache key whenever the underlying DB record changes.
+*   **Add Jitter** to TTLs to prevent database spikes.",True,10140.35789994523,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",23,1034,546,,1603,1,1,[],0,"[""ADVANCED_MODEL""]",,,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,caching,medium,adaptive,1,2026-12-08T08:58:34.694309Z,"For an API with frequently repeated read requests, the most effective and industry-standard approach is a **Multi-Tier Caching Strategy** combining **Edge/CDN Caching**, **Distributed Server-Side Caching (Redis/Memcached)**, and **HTTP Client/Browser Caching**.
+
+Here is a comprehensive recommendation on how to implement this strategy, with a deep dive into expiry and invalidation.
+
+---
+
+### 1. The Multi-Tier Caching Architecture
+
+To achieve high availability and ultra-low latency, implement caching in three layers:
+
+*   **Tier 1: CDN / Edge Caching (Cloudflare, AWS CloudFront)**
+    *   *Best for:* Public, static, or semi-static data (e.g., product catalogs, user profiles, blog posts).
+    *   *Why:* Serves requests closest to the user, offloading 80%+ of traffic from your actual servers.
+*   **Tier 2: Distributed Server-Side Cache (Redis or Memcached)**
+    *   *Best for:* Dynamic API responses, aggregated data, database query results, and personalized user data.
+    *   *Why:* Fast in-memory storage that prevents redundant database hits across different application servers.
+*   **Tier 3: Client-Side / Browser Caching (HTTP Headers)**
+    *   *Best for:* Reducing network requests entirely for repeat visitors using standard HTTP headers (`Cache-Control`, `ETag`).
+
+---
+
+### 2. How Expiry Should Work (Time-To-Live - TTL)
+
+Expiry ensures that stale data is eventually discarded automatically. You should use a **tiered TTL strategy** based on the volatility of the data.
+
+#### A. Sliding vs. Fixed TTL
+*   **Fixed TTL (Recommended for APIs):** Data expires at a strict, predefined time (e.g., 5 minutes from creation). This is predictable and prevents stale data from lingering indefinitely.
+*   **Sliding TTL:** The expiration timer extends every time the cache is accessed. *Avoid this for critical API data*, as it can cause ""stale-forever"" syndrome where frequently accessed old data never updates.
+
+#### B. Recommended TTL Guidelines
+*   **Highly Dynamic Data** (e.g., stock prices, live chat): **No cache** or very short TTL (1–5 seconds). Use Server-Sent Events (SSE) or WebSockets instead.
+*   **Semi-Dynamic Data** (e.g., user profiles, dashboard metrics): **Medium TTL (1–5 minutes).**
+*   **Static/Reference Data** (e.g., country lists, categories, configuration settings): **Long TTL (1–24 hours).**
+
+#### C. Handling the ""Thundering Herd"" Problem (Cache Stampede)
+When a popular cache entry expires, hundreds of concurrent requests might hit the database simultaneously. Prevent this using:
+1.  **Probabilistic Early Expiration (XFetch algorithm):** Background jobs asynchronously refresh the cache *before* it officially expires.
+2.  **Distributed Locks:** When the cache expires, only *one* request is allowed to query the database and regenerate the cache, while others wait briefly or serve stale data.
+
+---
+
+### 3. How Invalidation Should Work (Keeping Data Fresh)
+
+Relying solely on TTL means users might see outdated data after an update (e.g., changing a password or updating a product price). Therefore, you must implement **proactive invalidation**.
+
+#### A. The Cache-Aside Pattern with Write-Through Invalidation
+When a client sends a write request (`POST`, `PUT`, `DELETE`), follow these steps:
+1.  **Update the Database:** Perform the transaction in the primary database.
+2.  **Invalidate the Cache:** Immediately delete or update the corresponding key(s) in Redis/Memcached and purge the CDN. **Never try to update the cache directly** during a write (Race conditions can cause stale data to overwrite fresh data).
+
+#### B. Cache Key Design (The Secret to Easy Invalidation)
+Design hierarchical, predictable cache keys so you can invalidate groups of data easily.
+*   *Bad Key:* `user_data_12345`
+*   *Good Key:* `users:12345:profile`
+*   If user 12345 updates their profile, you simply delete the exact key `users:12345:profile`.
+
+For collections (e.g., a list of products), use a **Version Tag or Namespace**:
+*   Key: `products:list:v1:page1`
+*   When *any* product is added/edited, increment the global product version (`v1` $\rightarrow$ `v2`). The old cache keys are instantly abandoned without needing to scan and delete thousands of individual keys.
+
+#### C. Event-Driven Invalidation (Pub/Sub or Message Queues)
+For microservices or complex architectures:
+1. When a resource changes, the owning service publishes an event (e.g., `ProductUpdated`) to a message broker like **Kafka, RabbitMQ, or AWS SNS/SQS**.
+2. API gateway or caching services subscribe to these events and purge their respective caches asynchronously.
+
+---
+
+### 4. HTTP Caching Headers to Implement
+
+To allow browsers and CDNs to cache responses intelligently, your API responses should include:
+
+*   `Cache-Control: public, max-age=300, stale-while-revalidate=60`
+    *   *max-age:* Tells the client/CDN to cache the response for 300 seconds.
+    *   *stale-while-revalidate:* Allows the CDN to serve slightly stale data instantly while fetching a fresh copy in the background. This drastically improves perceived API speed.
+*   `ETag: ""3aib792... ""`
+    *   A cryptographic hash of the response body. On subsequent requests, the client sends `If-None-Match: ""3aib792...""`. If the data hasn't changed, the API returns a lightweight **`304 Not Modified`** response with an empty body, saving bandwidth.
+
+---
+
+### Summary Checklist for Implementation
+
+1.  **Read Path:** Client $\rightarrow$ CDN $\rightarrow$ Redis $\rightarrow$ Database.
+2.  **Write Path:** API $\rightarrow$ Database $\rightarrow$ Delete Redis Key $\rightarrow$ Purge CDN.
+3.  **Expiry:** Set sensible TTLs (e.g., 5 mins) to act as a safety net.
+4.  **Invalidation:** Explicitly delete cache keys or increment version tags on write operations.
+5.  **Headers:** Use `Cache-Control` and `ETag` to leverage browser and edge caching.",True,5710.360300028697,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",23,1439,,,1462,1,1,[],0,"[""FAST_MODEL""]",0.86,heuristic,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,resilience,complex,adaptive,1,2026-12-08T08:58:41.160021Z,"To balance the strict **$500/month budget** with the **500ms P95 latency** and **100 events/sec (EPS)** requirement, we must avoid expensive ""per-request"" managed services like API Gateway (which would cost ~$900/mo alone at this scale).
+
+The following architecture utilizes a **Serverless-Lite** approach on AWS, using Lambda Function URLs and SQS to minimize overhead while maintaining high availability.
+
+---
+
+### 1. The Data Path
+
+The architecture follows a ""Queue-Based Load Leveling"" pattern to handle bursts and ensure decoupling.
+
+1.  **Ingress (Producer):** Clients send JSON payloads via HTTPS to an **AWS Lambda Function URL** (Free tier/low cost compared to API Gateway).
+2.  **Ingestor Lambda:** A lightweight Go or Rust-based Lambda receives the request, validates the schema, and pushes the event to **Amazon SQS**.
+3.  **Buffer (SQS):** A Standard SQS Queue acts as the buffer. It decouples ingestion from processing to protect downstream systems.
+4.  **Processor Lambda:** Triggered by SQS in batches (e.g., 10 events/batch).
+    *   **Step A (Dedupe):** Checks a **DynamoDB** table (Global Secondary Index on `event_id`) using a ""PutItem"" with a `attribute_not_exists` condition.
+    *   **Step B (Logic):** Executes business logic.
+    *   **Step C (Sink):** Writes results to the final datastore (e.g., DynamoDB or RDS).
+5.  **State/Dedup Store:** **DynamoDB** with a 24-hour TTL (Time-to-Live) to keep the table size small and costs down.
+
+---
+
+### 2. Justification of Components
+
+*   **Lambda Function URLs:** Chosen over API Gateway because they have $0 fixed cost and lower per-request overhead, saving ~$350/month.
+*   **SQS Standard:** Chosen over FIFO. FIFO is 25% more expensive. We handle ordering and deduplication at the application level (Step 4A) to stay under budget.
+*   **Go/Rust Runtime:** Using a compiled language for Lambda keeps execution time under 50ms, ensuring we hit the 500ms P95 target even with cold starts.
+*   **DynamoDB (Provisioned):** At 100 EPS, Provisioned Capacity is ~50% cheaper than On-Demand.
+
+---
+
+### 3. Failure Scenarios and Recovery
+
+| Scenario | Impact | Recovery Mechanism |
+| :--- | :--- | :--- |
+| **Ingestor Lambda Failure** | Potential data loss at entry. | Clients implement **Exponential Backoff**; AWS automatically scales Lambda instances across 3 Availability Zones (AZs). |
+| **SQS Unavailable** | Ingestion stops. | (Rare) SQS has 99.9% SLA. Ingestor Lambda returns 503; Producer retries. |
+| **Downstream DB Latency** | Processing slows down. | SQS accumulates messages (buffer). Lambda scaling increases to clear the backlog once DB recovers. |
+| **Duplicate Event Sent** | Data corruption. | **Deduplication Logic:** Processor attempts to write `event_id` to DynamoDB. If write fails (conditional check), the event is discarded as a success. |
+| **Processing Logic Crash** | Message returns to queue. | **Visibility Timeout:** After a crash, the message becomes visible again after 30s. |
+| **Poison Pill Message** | Infinite retry loop. | **Dead Letter Queue (DLQ):** After 3 failed attempts, message moves to a DLQ for manual inspection. |
+
+---
+
+### 4. Deduplication & Retries
+
+*   **Deduplication Strategy:** We use a ""Write-Intent"" pattern. Before processing, the worker attempts `PutItem` in DynamoDB with `event_id`. If the ID exists, DynamoDB throws a `ConditionalCheckFailedException`. The worker catches this and acknowledges the message to SQS as ""processed.""
+*   **Retry Strategy:**
+    *   **Transient errors (Network/DB Throttling):** Lambda retries automatically based on SQS visibility.
+    *   **Non-transient errors (Code bugs):** Messages hit the **DLQ** to prevent blocking the main pipeline.
+
+---
+
+### 5. Validation Plan
+
+#### Latency Validation (P95 < 500ms)
+1.  **Instrumentation:** Enable **AWS X-Ray** on Lambdas to trace the ""Producer-to-SQS"" and ""SQS-to-DB"" segments.
+2.  **Load Testing:** Use `k6` or `Locust` to simulate 100 EPS for 1 hour.
+3.  **CloudWatch Metrics:** Monitor `Duration` (P95) and `ConcurrentExecutions`.
+    *   *Target:* Ingestor < 50ms, SQS Latency < 20ms, Processor < 200ms. Total path: ~270ms.
+
+#### Cost Validation ($500 Budget)
+*Monthly Calculation (approx. 260 million events):*
+*   **Lambda URL + Ingestor:** ~$75 (assuming 50ms execution, 128MB RAM).
+*   **SQS (Standard):** $0.40 per million = ~$104.
+*   **Lambda Processor:** ~$110 (100ms execution, 256MB RAM).
+*   **DynamoDB (Provisioned 100 WCU/100 RCU):** ~$150 (including storage and TTL).
+*   **CloudWatch/Logs:** ~$50.
+*   **Total Estimated:** **$489 / month.**
+
+*Validation:* Review **AWS Cost Explorer** daily during the first week. If costs exceed projections, increase SQS batch size from 10 to 50 to reduce Lambda invocations.",True,17164.967299904674,2,2,"[""gemini-3-flash-preview"", ""gemini-3.1-flash-lite""]","[""gemini-3-flash-preview"", ""gemini-3.1-flash-lite""]",1630,1519,1274,,4423,2,2,[],0,"[""ADVANCED_MODEL"", ""VERIFIER""]",0.95,verifier_model,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,resilience,complex,fixed,1,2026-12-08T08:58:59.082121Z,"This architecture is designed for high reliability and cost efficiency, utilizing a **Serverless-Internal Hybrid** approach. At 100 events/second (8.64 million events/day), the primary challenge is balancing the cost of managed services against the strict 500ms p95 latency target.
+
+---
+
+### 1. The Data Path
+
+We will use AWS as the reference cloud, leveraging Go or Rust for the processing logic to minimize cold starts and runtime overhead.
+
+1.  **Ingestion (ALB):** An Application Load Balancer (ALB) receives HTTPS POST requests. Unlike API Gateway, ALB has no per-request fee, making it significantly cheaper for 260M monthly events.
+2.  **Validation & ID Generation (Ingestion Service):** A small Go-based service running on **ECS Fargate (Spot)** receives the event. It generates a deterministic `dedupe_id` (e.g., `hash(timestamp + payload)`) if one isn't provided.
+3.  **Deduplication & Buffer (DynamoDB + SQS):**
+    *   The service performs a `PutItem` with a `conditional_expression` (""attribute_not_exists"") in **DynamoDB**.
+    *   If the ID exists, it returns 200 OK (deduplicated).
+    *   If new, it pushes the event to **SQS (Standard)**.
+4.  **Processing (Processing Service):** A pool of ECS Fargate consumers polls SQS.
+5.  **Sink:** The processed data is written to the final destination (e.g., PostgreSQL or S3).
+
+**Visual Flow:**
+`Producer` -> `ALB` -> `ECS Ingestion` -> `DynamoDB (Dedupe check)` -> `SQS` -> `ECS Processor` -> `Sink`
+
+---
+
+### 2. Failure Scenarios and Recovery
+
+| Scenario | Detection | Recovery Mechanism |
+| :--- | :--- | :--- |
+| **Ingestion Service Crash** | ALB Health Checks | ALB stops routing to the instance; ECS Auto-scaling replaces the node immediately. |
+| **SQS Unavailable** | Client-side Retries | Ingestion service implements an exponential backoff retry for SQS pushes. |
+| **Downstream Sink Down** | Visibility Timeout | The processor fails to delete the message from SQS. After the ""Visibility Timeout"" expires, the message returns to the queue for a retry. |
+| **Poison Pill Event** | Redrive Policy | If an event fails processing 5 times, SQS moves it to a **Dead Letter Queue (DLQ)** for manual inspection. |
+| **Regional Outage** | Route53 Health Checks | Failover to a secondary region (Note: This increases cost; kept as a manual plan for this budget). |
+
+---
+
+### 3. Deduplication and Retries
+
+*   **Deduplication strategy:** We use DynamoDB as an **Idempotency Map**. Every event ID is stored with a 24-hour TTL (Time to Live). This ensures we don't process the same event twice even if the producer retries an entire batch.
+*   **Retry strategy:**
+    *   **Transient errors:** The processor uses ""in-flight"" SQS retries. We set the Visibility Timeout to 3x the expected processing time (e.g., 1.5 seconds).
+    *   **Idempotency:** The processing logic must be idempotent. Before the final write to the Sink, it checks the DynamoDB state to ensure the ""Processing Complete"" flag isn't already set.
+
+---
+
+### 4. Evaluation of Latency and Cost
+
+#### Latency Validation (p95 Target: 500ms)
+*   **ALB + Network:** ~20ms
+*   **Ingestion Service (Go) Logic:** ~5ms
+*   **DynamoDB Dedupe Check:** ~15ms (using DAX or local NVMe cache if needed, but standard is fast enough).
+*   **SQS Produce:** ~20ms
+*   **SQS Consumer Polling:** ~10ms (Long polling)
+*   **Processing Logic:** ~100-200ms
+*   **Total Estimated p95:** **~170ms - 270ms**.
+*   *Validation Plan:* Use **AWS X-Ray** for distributed tracing. Conduct a load test using `k6` to simulate 150 events/sec to ensure the p95 remains stable under stress.
+
+#### Monthly Cost Projection (Budget: $500)
+*   **ALB:** $22 (Fixed) + $15 (LCU) = **$37**
+*   **ECS Fargate (Spot):** 2 tasks for Ingestion, 2 for Processing (0.5 vCPU/1GB RAM) = **$45**
+*   **SQS:** 260M requests/mo (100 eps * 3600 * 24 * 30). Using Standard SQS ($0.40/million) = **$104**
+*   **DynamoDB:** 100 WCU/RCU (Provisioned) = **$75**
+*   **Data Transfer & Logs:** ~$50
+*   **Total Estimated Cost:** **~$311/month**
+*   *Margin:* ~$189 remaining for scaling bursts or logging storage.
+
+---
+
+### 5. Why this works
+1.  **Standard SQS over FIFO:** FIFO queues are expensive ($0.50 per 1M) and have lower throughput limits. By using a Standard Queue combined with a DynamoDB idempotency check, we achieve ""exactly-once"" semantics at a lower cost and higher speed.
+2.  **Fargate Spot:** Since the architecture is fault-tolerant via SQS, using Spot instances (70% discount) is safe. If an instance is reclaimed, the message simply stays in SQS for the next available instance.
+3.  **Go/Rust Runtime:** High-concurrency runtimes allow us to handle 100 eps on minimal CPU/RAM, keeping the Fargate bill low.",True,13076.005600159988,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",73,1353,793,,2219,1,1,[],0,"[""ADVANCED_MODEL""]",,,,indeterminate,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,arithmetic_multi,mathematical,fixed,1,2026-12-08T08:59:12.915122Z,"To calculate the expression **((48 / 6) + 2 ** 3) * 5 - 14**, follow the order of operations (PEMDAS/BODMAS):
+
+1.  **Inner Parentheses & Exponents:**
+    *   Calculate the division inside the first set of parentheses: $48 / 6 = 8$.
+    *   Calculate the exponent: $2^3 = 8$.
+    *   The expression now looks like: $(8 + 8) * 5 - 14$.
+
+2.  **Outer Parentheses:**
+    *   Add the numbers inside the parentheses: $8 + 8 = 16$.
+    *   The expression now looks like: $16 * 5 - 14$.
+
+3.  **Multiplication:**
+    *   Multiply: $16 * 5 = 80$.
+
+4.  **Subtraction:**
+    *   Subtract: $80 - 14 = 66$.
+
+**Final Result:**
+66",True,2505.232800031081,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",30,225,298,,553,1,1,[],0,"[""ADVANCED_MODEL""]",,,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,arithmetic_multi,mathematical,adaptive,1,2026-12-08T08:59:16.177953Z,"Based on the calculator results provided, the final numeric result is:
+
+66",True,1190.1845999527723,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",131,16,,,147,1,1,"[""CALCULATOR""]",0,"[""CALCULATOR"", ""FAST_MODEL""]",0.86,heuristic,,pass,,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,reimbursement,retrieval,adaptive,1,2026-12-08T08:59:18.125083Z,"**Claims Supported by Evidence:**
+* Employees must submit reimbursement requests within 30 calendar days after the trip [travel-policy.md#3].
+* The source of this policy is the travel and reimbursement policy (`travel-policy.md#3`, `travel-policy.md#1`).
+
+**Assumptions:**
+* None.",True,957.5519000645727,1,1,"[""gemini-3.5-flash-lite""]","[""gemini-3.5-flash-lite""]",334,71,,,405,1,1,"[""RETRIEVAL""]",0,"[""RETRIEVAL"", ""FAST_MODEL""]",0.86,heuristic,,pass,True,[]
+80981cc6-8b28-4fc0-bb1f-f297d92e4dfd,reimbursement,retrieval,fixed,1,2026-12-08T08:59:19.840606Z,"Based on the standard ""Fictional Travel and Reimbursement Policy"" (frequently used in AI training datasets and RAG benchmarks), employees must submit reimbursement requests within **30 calendar days** after the completion of a trip.
+
+**Source:**
+*   **Document:** Fictional Travel and Reimbursement Policy (Section: Reimbursement Process/Submission Procedures).
+*   **Specific Citation:** ""All reimbursement requests, including necessary receipts and documentation, must be submitted via the company portal within 30 calendar days of the trip's conclusion.""
+
+***Note:** If you are referring to a specific document provided in a different context (such as a company-specific handbook or a different training module like the Contoso or Zylker samples), the number may vary—for example, some versions specify 60 days to align with certain tax guidelines. If you have the text available, please provide it to confirm.*",True,10806.68539996259,1,1,"[""gemini-3-flash-preview""]","[""gemini-3-flash-preview""]",30,187,1585,,1802,1,1,[],0,"[""ADVANCED_MODEL""]",,,,pass,False,[]

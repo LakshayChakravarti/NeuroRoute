@@ -156,3 +156,18 @@ def test_benchmark_reads_results_when_available(interface):
     )
     _navigate(app, "Benchmark")
     assert len(app.dataframe[0].value) == 2
+
+
+def test_benchmark_renders_run_summary_and_side_by_side_review(interface):
+    from benchmarks.runner import BenchmarkConfig, BenchmarkStore, dataset_fingerprint, run_benchmark
+
+    app, provider, _ = interface
+    store = BenchmarkStore(dashboard.BENCHMARK_PATH)
+    run_benchmark(provider, BenchmarkConfig(
+        model_ids={"fast": "test-fast", "advanced": "test-advanced", "verifier": "test-verifier"},
+        dataset_fingerprint=dataset_fingerprint(), pace_seconds=0,
+    ), ("arithmetic",), store=store)
+    _navigate(app, "Benchmark")
+    assert any("1/1 completed prompt pairs" in status.value for status in app.success)
+    assert sum(item.value == "72" for item in app.markdown) == 2
+    assert any("Download benchmark CSV" == item.label for item in app.get("download_button"))

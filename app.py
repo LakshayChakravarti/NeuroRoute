@@ -5,13 +5,14 @@ from collections import Counter
 import pandas as pd
 import streamlit as st
 
+from benchmark_view import render_benchmark
 from core.executor import ExecutionEngine, ExecutionResult
 from core.metrics import ExecutionMetrics
 from core.planner import BelowConfidenceCondition, ExecutionLimits
 from core.providers import GeminiProvider, GeminiSettings, ProviderError
 from dashboard import (
     BENCHMARK_PATH, METHOD_LABELS, METRICS_DIRECTORY, NODE_LABELS, PRICING_PATH,
-    execution_dot, history_frame, load_benchmark, load_history, load_pricing, optional_sum, token_fields,
+    execution_dot, history_frame, load_history, load_pricing, optional_sum, token_fields,
 )
 
 
@@ -349,27 +350,6 @@ def _analytics(records: list[ExecutionMetrics]) -> None:
     st.json(by_id[picked].model_dump(mode="json"), expanded=False)
 
 
-def _benchmark() -> None:
-    st.title("Benchmark")
-    fixed, adaptive = st.columns(2)
-    with fixed:
-        with st.container(border=True):
-            st.subheader("Fixed inference")
-            st.write("Every prompt uses the configured advanced model.")
-    with adaptive:
-        with st.container(border=True):
-            st.subheader("Adaptive inference")
-            st.write("The same prompts use NeuroRoute’s dynamic execution plans.")
-    frame, invalid = load_benchmark(BENCHMARK_PATH)
-    if invalid:
-        st.warning("Benchmark results could not be loaded. Check the Phase 5 results format.")
-    elif frame is None:
-        st.info("No benchmark results are available yet. Phase 5 will run and export the comparison.")
-    else:
-        st.subheader("Recorded comparison")
-        st.dataframe(frame, hide_index=True, width="stretch")
-
-
 def main() -> None:
     st.set_page_config(page_title="NeuroRoute", layout="wide", initial_sidebar_state="auto")
     st.markdown(STYLE, unsafe_allow_html=True)
@@ -405,7 +385,7 @@ def main() -> None:
     elif page == "Execution Graph":
         _graph()
     else:
-        _benchmark()
+        render_benchmark(settings, BENCHMARK_PATH)
 
 
 if __name__ == "__main__":

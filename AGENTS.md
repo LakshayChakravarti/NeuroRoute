@@ -8,7 +8,8 @@ and the existing Streamlit, Gemini, Pydantic, pandas, and pytest stack.
 - GitHub repository is `https://github.com/LakshayChakravarti/NeuroRoute.git`.
 - The primary branch is `main`. Keep phase checkpoints in Git and push
   through `origin` without rewriting remote history.
-- Phases 1 through 4 are complete. Phase 5 is the fixed-versus-adaptive benchmark.
+- Phases 1 through 5 implement the provider, routing, execution, dashboard,
+  and the fixed-versus-adaptive benchmark. Phase 6 is submission preparation.
 
 ## Phase 1
 
@@ -35,6 +36,8 @@ credentials or expose raw provider errors.
     .\.venv\Scripts\python.exe -m scripts.pipeline_smoke --smoke
     .\.venv\Scripts\python.exe -m scripts.pipeline_smoke --prompt "Calculate (18 + 6) * 3." --metrics-dir .local/metrics
     .\.venv\Scripts\python.exe -m streamlit run app.py
+    .\.venv\Scripts\python.exe -m benchmarks.runner --mode quick
+    .\.venv\Scripts\python.exe -m benchmarks.runner --mode full --resume <run-uuid>
 
 The smoke command requires a Gemini API key and network access.
 
@@ -150,15 +153,56 @@ capability has not been established by these runs.
   metadata only. Optional pricing in `.local/pricing.json` is a JSON object
   keyed by model ID, with `input_usd_per_million`, `output_usd_per_million`,
   and optional `cached_input_usd_per_million` for each entry.
-- **Benchmark** reads `.local/benchmark/results.csv` when present. Required
-  columns are `prompt_id`, `mode`, `latency_ms` and `model_calls`. No runner
-  exists in Phase 4. Phase 5 should use matching prompt IDs for both modes,
-  run the advanced role for fixed inference, reuse the engine for adaptive
-  inference, and export real results including usage, cost availability,
-  outputs for human review, and escalation data.
+- **Benchmark** supports new and resumed runs, real comparison charts,
+  response review, and CSV export. A fresh checkout displays the checked-in
+  evidence until it has local benchmark records. See Phase 5 below.
 
 Verified on Streamlit 1.68.0 with 95 automated tests, including the 88 backend
 tests and 7 dashboard tests. Chrome rendered all five sections. One live
 calculator request returned 72 using the calculator and gemini-3.5-flash-lite,
 with 1.85 s end-to-end latency and 125 reported tokens. The graph and Analytics
 displayed the same execution. Benchmark showed its empty state.
+
+## Phase 5
+
+- `benchmarks/dataset.py` defines 12 public prompts: three simple, three
+  medium, two complex, two arithmetic, and two fictional local-document
+  questions. Quick mode uses five prompts spanning those categories.
+  Override the subset with `--prompts capital distance freight arithmetic leave`.
+- `benchmarks/runner.py` sends each fixed prompt verbatim to the configured
+  advanced model with default generation settings. Adaptive runs call
+  `ExecutionEngine.run` with the same input. The engine may add tool context
+  and call a verifier. The benchmark compares complete pipelines.
+- Each attempt is written atomically to `.local/benchmark/results.csv`.
+  Manifests under `.local/benchmark/runs/` identify target prompt IDs, model
+  roles, the dataset and knowledge-base fingerprint, pricing rules, execution
+  limits, retry budget, and pacing. The runner alternates pipeline order by
+  prompt. It defaults to 0.75 seconds between sequential attempts, at most one
+  retry on transient failures, and an immediate stop on quota or configuration
+  failures. Resume with `--resume <run-uuid>` or use the Benchmark page. Add
+  `--mode full` to extend a quick run. Completed executions are reused and
+  setup mismatches are rejected. Incomplete and failed attempts remain visible.
+- `benchmarks/analysis.py` groups attempts by prompt and pipeline. Latency
+  and model calls include all attempts, excluding time waiting between
+  attempts. Relative changes use completed pairs only. Token comparisons
+  additionally require reported totals for every call on both sides. Costs
+  require pricing coverage and the necessary token counts.
+- Objective checks compare normalized city names, numeric results, or the
+  expected fact from a local document. Citations are recorded separately from
+  fact checks. Indeterminate answers are excluded from the objective pass
+  denominator. The fixed pipeline has no access to the local documents.
+  The response-review tab shows raw answers and a rubric for human grading.
+  Confidence scores remain separate from correctness. No model judge runs.
+- The live five-prompt quick benchmark completed after one partial adaptive
+  verifier call was recovered on resume. The full benchmark reused those
+  results and completed 12/12 pairs. Fixed versus adaptive mean latency was
+  6.41 s versus 4.83 s, with 12 versus 16 model attempts and 12,679 versus
+  11,808 observed tokens. Across 11 fully covered pairs, reported token use
+  was 22.1% lower for adaptive. Objective scores were 5/6 versus 6/6. The
+  retrieval cases drove the latency difference. Non-retrieval means were
+  5.58 s fixed and 5.61 s adaptive. Costs were unavailable.
+- All 110 automated tests passed. The Benchmark page loaded all 12 actual
+  pairs, response review, and the CSV export from persisted results.
+- Phase 6 should finish the README, architecture diagram, screenshots, demo
+  steps, and final submission review. Use the sanitized Phase 5 evidence in
+  `evidence/phase5/` and report benchmark limitations with the measurements.
