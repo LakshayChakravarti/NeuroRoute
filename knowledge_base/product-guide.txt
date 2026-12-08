@@ -1,0 +1,5 @@
+NeuroRoute demo product guide
+
+Fictional NeuroRoute demonstration document.
+
+The fictional PaperTrail product exports activity reports in CSV and JSON. Reports cover a selectable date range of up to 90 days. Only workspace administrators can export activity reports.

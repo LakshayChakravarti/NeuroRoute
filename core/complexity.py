@@ -95,9 +95,10 @@ _DOCUMENT = re.compile(
     r"(?:handbook|policy|policies|document|report|contract|transcript|manual|file|pdf|attachment|notes)\b"
     r"|\b[\w/-]+\.(?:pdf|txt|md|csv|docx)\b"
 )
+_DECIMAL = r"(?:\d+(?:\.\d+)?|\.\d+)"
 _ARITHMETIC = re.compile(
-    r"(?<![\w.])\(?-?\d+(?:\.\d+)?"
-    r"(?:[ \t]*\)*[ \t]*(?:\*\*|[+*/^×÷−-])[ \t]*\(?[ \t]*-?\d+(?:\.\d+)?)+\)*"
+    rf"(?<![\w.])\(*[ \t]*-?{_DECIMAL}"
+    rf"(?:[ \t]*\)*[ \t]*(?:\*\*|[+*/%^×÷−-])[ \t]*\(*[ \t]*-?{_DECIMAL})+\)*"
     r"(?!\w|\.\d)"
 )
 _PERCENT = re.compile(r"\b(\d+(?:\.\d+)?)\s*%\s+of\s+(\d+(?:\.\d+)?)(?!\w|\.\d)")
@@ -107,7 +108,7 @@ _MATH_TASK = re.compile(r"\b(?:calculate|compute|arithmetic|equation|integral|so
 def _calculator_expressions(text: str) -> tuple[str, ...]:
     expressions = []
     for match in _ARITHMETIC.finditer(text):
-        value = match.group()
+        value = match.group().strip()
         if re.fullmatch(r"\d{4}([-/])\d{1,2}\1\d{1,2}", value):
             continue
         if re.fullmatch(r"\d+-\d+|\d+/\d+/\d+", value) and not (

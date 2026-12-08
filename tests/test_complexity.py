@@ -34,6 +34,7 @@ def test_summarization_uses_supplied_passage():
     ("Calculate (18 + 6) * 3.", "(18 + 6) * 3"),
     ("What is 15% of 240?", "(15 / 100) * 240"),
     ("Compute 2**8", "2**8"),
+    ("Compute .5 * (9 % 4).", ".5 * (9 % 4)"),
 ])
 def test_numeric_expression(prompt, expression):
     assessment = assess_complexity(prompt)

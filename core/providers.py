@@ -53,12 +53,14 @@ class ProviderError(Exception):
     def __init__(
         self, category: str, message: str, *, model_id: str | None = None,
         latency_ms: float | None = None, status_code: int | None = None,
+        usage: "TokenUsage | None" = None,
     ):
         super().__init__(message)
         self.category = category
         self.model_id = model_id
         self.latency_ms = latency_ms
         self.status_code = status_code
+        self.usage = usage
 
 
 class TokenUsage(BaseModel):
@@ -190,7 +192,7 @@ class GeminiProvider:
         if not response_text or not response_text.strip():
             raise ProviderError(
                 "empty_response", "Gemini returned no text.",
-                model_id=model_id, latency_ms=latency,
+                model_id=model_id, latency_ms=latency, usage=usage,
             )
         return InferenceResult(
             role=role, model_id=model_id, model_version=response.model_version,

@@ -8,8 +8,7 @@ and the existing Streamlit, Gemini, Pydantic, pandas, and pytest stack.
 - GitHub repository is `https://github.com/LakshayChakravarti/NeuroRoute.git`.
 - The primary branch is `main`. Keep phase checkpoints in Git and push
   through `origin` without rewriting remote history.
-- Phases 1 and 2 are complete. Phase 3 is plan execution, confidence
-  evaluation, tool integration and execution metrics.
+- Phases 1 through 3 are complete. Phase 4 is the Streamlit dashboard.
 
 ## Phase 1
 
@@ -19,8 +18,7 @@ and the existing Streamlit, Gemini, Pydantic, pandas, and pytest stack.
   inference request for each role. The verifier defaults to the advanced
   model. If only one tier is discovered, roles can share the same model ID.
 - tests/test_providers.py exercises provider behavior with mocked SDK calls.
-- Execution, UI, and benchmarks follow in the phases defined in
-  PROJECT_CONTEXT.md.
+- The dashboard and benchmarks follow in the phases defined in PROJECT_CONTEXT.md.
 
 Keep GEMINI_API_KEY in the environment or the ignored .env file. Copy
 .env.example to .env if needed. Set GEMINI_FAST_MODEL, GEMINI_ADVANCED_MODEL,
@@ -34,6 +32,8 @@ credentials or expose raw provider errors.
     .\.venv\Scripts\python.exe -m pytest -q
     .\.venv\Scripts\python.exe -m scripts.gemini_smoke --list-only
     .\.venv\Scripts\python.exe -m scripts.gemini_smoke
+    .\.venv\Scripts\python.exe -m scripts.pipeline_smoke --smoke
+    .\.venv\Scripts\python.exe -m scripts.pipeline_smoke --prompt "Calculate (18 + 6) * 3." --metrics-dir .local/metrics
 
 The smoke command requires a Gemini API key and network access.
 
@@ -65,16 +65,75 @@ The advanced role uses the working Flash preview as a fallback.
   Defaults are threshold 0.70, at most 3 model calls and at most 1 escalation.
   Verification takes priority over escalation when the budget cannot fit both.
   The plan validates order, dependencies, condition sources and budgets.
-- Phase 3 should walk `plan.nodes` in order, call `plan.should_execute` with
-  successful dependency IDs, per-node confidence and attempt counts, and
-  dispatch by node type. Count attempts before invocation, including failures.
-  Use the original prompt for retrieval, `plan.calculator_expressions` for
-  bounded arithmetic, and dependency outputs for model context. Failed
-  dependencies block their downstream nodes. Record all statuses and metrics.
 - Scoring is deterministic and text-based. It can miss implicit intent,
-  external references and arithmetic in prose. The analyser identifies
-  calculator input without evaluating it. Actual tools, confidence scoring
-  and plan execution belong to Phase 3.
+  external references and arithmetic in prose.
 
 Phase 2 verification passed all 44 tests, including the 13 Gemini provider
 tests. No new dependencies were needed.
+
+## Phase 3
+
+- Use `ExecutionEngine(provider, knowledge_base=..., pricing=..., metrics_directory=...)`
+  from `core.executor`. Call `run(prompt, limits=None)` for adaptive
+  orchestration or `execute(prompt, assessment, plan)` to run a validated
+  plan directly. The caller owns the provider lifecycle. Both return an
+  `ExecutionResult` with assessment, plan, tool artifacts, model responses,
+  confidence, node traces, escalation records, final answer and metrics.
+- The engine dispatches nodes in planner order using `plan.should_execute`.
+  Upstream dependencies supply model context. Failed nodes block dependent
+  nodes. All model attempts, including verifier calls and failures, consume
+  the budget. A valid verifier response can trigger a planned escalation.
+  Failed or malformed verification leaves the local score and blocks an
+  escalation that requires verifier confidence. A revision is selected when
+  its local score meets or exceeds the existing answer's local score.
+- `tools.calculator.calculate(expression)` evaluates bounded numeric ASTs
+  with Decimal arithmetic. It handles +, -, *, /, %, **, unary signs and
+  parentheses. Exponents must be integers between -32 and 32. Extraction
+  recognizes common numeric expressions and percentages, and can miss prose
+  or symbolic math. Rejected calculations block dependent answers.
+- `tools.retrieval.retrieve(query, directory)` ranks local TXT and Markdown
+  passages by weighted lexical overlap. The default `knowledge_base/`
+  contains fictional handbook, travel and product material. Chunk IDs are
+  stable for a given document layout. Results can include weak matches and
+  have limited synonym coverage. No internet access is involved.
+- `core.evaluator` applies local checks for relevance, completeness, requested
+  format, uncertainty and tool agreement. The verifier role is called with
+  a JSON response schema and its response is validated. Both confidence modes
+  are approximate indicators. Revisions are scored locally rather than using
+  a second verifier call.
+- `ExecutionMetrics` contains run and node latency, model attempts and
+  completions, model IDs, reported token totals and usage coverage, tool
+  invocations, escalations, path, node statuses and final confidence. Run success
+  means an answer was available. Inspect node statuses for partial failures.
+  Optional `ModelPricing` uses USD per million tokens and includes reported
+  thought tokens in output pricing. An estimate is unavailable if any model
+  attempt lacks pricing or input/output counts. Latency excludes metrics-file
+  I/O. Optional persistence writes one atomic JSON file per run, named with
+  its UUID. Only metrics are stored, including for failed runs.
+
+### Verification
+
+All 88 automated tests passed, including the original 44. No new dependencies.
+Four live smoke checks passed using the Phase 1 IDs.
+
+| Prompt | Executed path | Result | Latency | Confidence | Reported tokens |
+|---|---|---|---:|---|---:|
+| Capital of Japan | Fast | Tokyo | 1.039 s | 0.86 heuristic | 15 |
+| Calculate (18 + 6) * 3 | Calculator, Fast | 72 | 0.605 s | 0.86 heuristic | 124 |
+| Handbook annual leave | Retrieval, Fast | 18 days for full-time staff, cited handbook #3 | 0.956 s | 0.86 heuristic | 374 |
+| Migration trade-offs | Advanced, Verifier | Ranked table and verifier judgment | 20.011 s | 1.00 verifier | 1,820 |
+
+One live freight comparison at threshold 0.90 executed Fast then Advanced in
+13.960 s (3,748 reported tokens). The escalation used 9.173 s and 2,682 tokens.
+The heuristic stayed at 0.86 and the response carried an uncertainty warning.
+The advanced role is configured for a Flash preview model and its relative
+capability has not been established by these runs.
+
+### Phase 4 handoff
+
+Build the Streamlit Overview, AI Playground, Execution Graph, Analytics and
+Benchmark pages from PROJECT_CONTEXT.md. Reuse `ExecutionEngine.run` in
+the Playground, render actual traces alongside plan nodes, and plot actual
+metrics records. Label confidence methods, unavailable costs, skipped or
+failed nodes, and uncertainty warnings. The fixed-versus-adaptive benchmark
+runner and CSV export follow in Phase 5.
