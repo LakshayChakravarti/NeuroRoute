@@ -141,7 +141,8 @@ def execution_dot(result: ExecutionResult) -> str:
         if trace is not None and trace.model_id:
             label.append(trace.model_id)
         if trace is not None and status != "skipped":
-            label.append(f"{trace.latency_ms:,.0f} ms")
+            precision = 2 if trace.latency_ms < 1 else 0
+            label.append(f"{trace.latency_ms:,.{precision}f} ms")
         quoted = json.dumps("\n".join(label), ensure_ascii=False)
         graph_id = graph_ids[node.id]
         lines.append(f'{graph_id} [label={quoted}, fillcolor="{fill}", color="{border}"];')

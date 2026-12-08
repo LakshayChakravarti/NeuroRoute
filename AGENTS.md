@@ -8,8 +8,8 @@ and the existing Streamlit, Gemini, Pydantic, pandas, and pytest stack.
 - GitHub repository is `https://github.com/LakshayChakravarti/NeuroRoute.git`.
 - The primary branch is `main`. Keep phase checkpoints in Git and push
   through `origin` without rewriting remote history.
-- Phases 1 through 5 implement the provider, routing, execution, dashboard,
-  and the fixed-versus-adaptive benchmark. Phase 6 is submission preparation.
+- Phases 1 through 6 cover the provider, routing, execution, dashboard,
+  fixed-versus-adaptive benchmark, and submission materials.
 
 ## Phase 1
 
@@ -203,6 +203,24 @@ displayed the same execution. Benchmark showed its empty state.
   5.58 s fixed and 5.61 s adaptive. Costs were unavailable.
 - All 110 automated tests passed. The Benchmark page loaded all 12 actual
   pairs, response review, and the CSV export from persisted results.
-- Phase 6 should finish the README, architecture diagram, screenshots, demo
-  steps, and final submission review. Use the sanitized Phase 5 evidence in
-  `evidence/phase5/` and report benchmark limitations with the measurements.
+
+## Phase 6
+
+- The root README covers architecture, benchmark methodology and results,
+  local setup, deployment, and known limits. The architecture is also in
+  `docs/architecture.svg`. Demo, deployment, submission and interview
+  materials are under `docs/`.
+- Local `.env` and process environment settings remain supported. The app
+  also accepts a nested `[neuroroute]` Streamlit secrets table. Use
+  `NEUROROUTE_ENABLE_LIVE = false` for a public read-only demonstration.
+  This disables both inference and new benchmark runs. Published results
+  and CSV download work without credentials. A safe template is at
+  `.streamlit/secrets.toml.example`.
+- The final automated suite passed 113 tests. The fresh app started on
+  localhost and the published benchmark figures were checked against the
+  evidence. Screenshot instructions and filenames are in
+  `docs/screenshots/README.md`. The Chrome export did not produce verified
+  PNG files in this environment.
+- Remaining external steps are to capture the submission screenshots,
+  record and upload the demo, deploy with the read-only settings if needed,
+  fill the two URL placeholders, and submit through the hackathon portal.

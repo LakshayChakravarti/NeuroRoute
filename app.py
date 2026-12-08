@@ -1,6 +1,8 @@
 """NeuroRoute Streamlit dashboard."""
 
 from collections import Counter
+from collections.abc import Mapping
+import os
 
 import pandas as pd
 import streamlit as st
@@ -144,7 +146,7 @@ def _run_prompt(settings: GeminiSettings, prompt: str, limits: ExecutionLimits) 
         del runs[next(iter(runs))]
 
 
-def _playground(settings: GeminiSettings | None) -> None:
+def _playground(settings: GeminiSettings | None, *, live_enabled: bool = True) -> None:
     st.title("AI Playground")
     st.caption("Run a prompt and inspect the route, evidence, and confidence assessment.")
     with st.container(border=True):
@@ -166,7 +168,9 @@ def _playground(settings: GeminiSettings | None) -> None:
                     _run_prompt(settings, prompt.strip(), ExecutionLimits(
                         confidence_threshold=threshold, max_model_calls=calls, max_escalations=escalations,
                     ))
-    if settings is None:
+    if not live_enabled:
+        st.info("Live inference is disabled in this deployment. Explore published results in Benchmark.")
+    elif settings is None:
         st.warning("Set GEMINI_API_KEY in the local .env file and check the provider settings.")
     result = _latest()
     if result is None:
@@ -350,14 +354,30 @@ def _analytics(records: list[ExecutionMetrics]) -> None:
     st.json(by_id[picked].model_dump(mode="json"), expanded=False)
 
 
+def _dashboard_configuration() -> tuple[GeminiSettings | None, bool]:
+    try:
+        secrets = st.secrets.get("neuroroute", {})
+    except st.errors.StreamlitSecretNotFoundError:
+        secrets = {}
+    except st.errors.StreamlitAPIException:
+        return None, False
+    if not isinstance(secrets, Mapping):
+        return None, False
+    fallback = {key: str(value) for key, value in secrets.items() if isinstance(value, (str, int, float))}
+    try:
+        settings = GeminiSettings.from_env(fallback) if fallback else GeminiSettings.from_env()
+    except ProviderError:
+        settings = None
+    flag = os.getenv("NEUROROUTE_ENABLE_LIVE", fallback.get("NEUROROUTE_ENABLE_LIVE", "true"))
+    return settings, flag.strip().casefold() in {"true", "1", "yes", "on"}
+
+
 def main() -> None:
     st.set_page_config(page_title="NeuroRoute", layout="wide", initial_sidebar_state="auto")
     st.markdown(STYLE, unsafe_allow_html=True)
     st.session_state.setdefault("runs", {})
-    try:
-        settings = GeminiSettings.from_env()
-    except ProviderError:
-        settings = None
+    settings, live_enabled = _dashboard_configuration()
+    live_settings = settings if live_enabled else None
     with st.sidebar:
         st.markdown('<div class="nr-brand"><span class="nr-mark">NR</span>'
                     '<span class="nr-wordmark">NeuroRoute</span></div>', unsafe_allow_html=True)
@@ -365,12 +385,11 @@ def main() -> None:
         page = st.radio("Navigation", PAGES, key="navigation", label_visibility="collapsed")
         st.divider()
         st.caption("Gemini provider")
-        st.badge("Configured" if settings else "Configuration required", color="blue" if settings else "orange")
-        status = st.session_state.get("last_request_status")
-        if status:
-            st.caption(status)
-        elif settings:
-            st.caption("Connection checked on inference.")
+        if not live_enabled:
+            st.badge("Read-only mode", color="blue")
+        else:
+            st.badge("Configured" if settings else "Configuration required", color="blue" if settings else "orange")
+        status_hint = st.empty()
 
     if page in ("Overview", "Analytics"):
         records, unreadable = load_history(METRICS_DIRECTORY, st.session_state["runs"].values())
@@ -381,11 +400,13 @@ def main() -> None:
         if unreadable:
             st.warning(f"Skipped {unreadable} unreadable metrics records.")
     elif page == "AI Playground":
-        _playground(settings)
+        _playground(live_settings, live_enabled=live_enabled)
     elif page == "Execution Graph":
         _graph()
     else:
-        render_benchmark(settings, BENCHMARK_PATH)
+        render_benchmark(live_settings, BENCHMARK_PATH)
+    if live_settings:
+        status_hint.caption(st.session_state.get("last_request_status", "Connection checked on inference."))
 
 
 if __name__ == "__main__":

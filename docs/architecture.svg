@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" role="img" aria-labelledby="title desc">
+  <title id="title">NeuroRoute execution architecture</title>
+  <desc id="desc">A local analyser creates a validated plan. The engine schedules tool and model nodes, records traces, evaluates confidence and runs an eligible escalation within a bounded budget.</desc>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8baaff"/></marker>
+    <marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#efbd74"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#edf1fa}.title{font-size:28px;font-weight:700}.label{font-size:16px;font-weight:700}.sub{font-size:13px;fill:#aeb9d3}.blue{fill:none;stroke:#8baaff;stroke-width:2;marker-end:url(#blue)}.optional{stroke-dasharray:6 5}.gate{fill:none;stroke:#efbd74;stroke-width:2;stroke-dasharray:6 5;marker-end:url(#gold)}.unit{fill:#202a42;stroke:#47628f}.tool{fill:#25283c;stroke:#70659f}
+    </style>
+  </defs>
+  <rect width="1120" height="640" rx="24" fill="#11141e"/>
+  <text class="title" x="48" y="62">NeuroRoute execution architecture</text>
+  <text class="sub" x="48" y="88">The validated plan controls real model and tool calls.</text>
+
+  <g>
+    <rect class="unit" x="48" y="122" width="180" height="74" rx="12"/>
+    <rect class="unit" x="264" y="122" width="208" height="74" rx="12"/>
+    <rect class="unit" x="508" y="122" width="228" height="74" rx="12"/>
+    <rect class="unit" x="772" y="122" width="300" height="74" rx="12"/>
+    <path class="blue" d="M228 159H260M472 159H504M736 159H768"/>
+    <text class="label" x="68" y="155">User input</text><text class="sub" x="68" y="176">Prompt and run settings</text>
+    <text class="label" x="284" y="155">Complexity analyser</text><text class="sub" x="284" y="176">Local, explainable score</text>
+    <text class="label" x="528" y="155">Dynamic execution plan</text><text class="sub" x="528" y="176">Dependencies and conditions</text>
+    <text class="label" x="792" y="155">Execution engine</text><text class="sub" x="792" y="176">Ordered nodes, gated by plan and budget</text>
+  </g>
+
+  <rect x="48" y="242" width="1024" height="128" rx="15" fill="#191c2b" stroke="#545176"/>
+  <path class="blue optional" d="M870 242V198"/>
+  <path class="blue optional" d="M968 196V239"/>
+  <text class="sub" x="730" y="223">Outputs and errors</text><text class="sub" x="980" y="223">Schedule</text>
+  <text class="label" x="68" y="274">Plan-selected computational nodes</text>
+  <g>
+    <rect class="tool" x="68" y="294" width="175" height="55" rx="9"/>
+    <rect class="tool" x="260" y="294" width="175" height="55" rx="9"/>
+    <rect class="tool" x="452" y="294" width="190" height="55" rx="9"/>
+    <rect class="tool" x="659" y="294" width="175" height="55" rx="9"/>
+    <rect class="tool" x="851" y="294" width="201" height="55" rx="9"/>
+    <text class="label" x="88" y="327">Calculator</text>
+    <text class="label" x="280" y="327">Local retrieval</text>
+    <text class="label" x="472" y="327">Fast Gemini role</text>
+    <text class="label" x="679" y="327">Advanced role</text>
+    <text class="label" x="871" y="327">Verifier role</text>
+  </g>
+
+  <path class="blue" d="M260 370V421"/>
+  <path class="blue" d="M339 473H390"/>
+  <path class="blue" d="M718 473H767"/>
+  <path class="gate" d="M580 423V399H1094V159H1075"/>
+  <text class="sub" x="620" y="394" style="fill:#efbd74">Eligible refinement returns to the engine</text>
+  <rect class="unit" x="48" y="424" width="291" height="100" rx="12"/>
+  <text class="label" x="68" y="460">Confidence evaluation</text><text class="sub" x="68" y="486">Local heuristic or validated verifier output</text>
+  <rect x="394" y="424" width="324" height="100" rx="12" fill="#372c25" stroke="#b88751"/>
+  <text class="label" x="414" y="457">Conditional escalation</text>
+  <text class="sub" x="414" y="479">Below threshold and an eligible planned node</text>
+  <text class="sub" x="414" y="501">Defaults: 0.70 · 3 model calls · 1 escalation</text>
+  <rect class="unit" x="771" y="424" width="301" height="100" rx="12"/>
+  <text class="label" x="791" y="460">Final response</text><text class="sub" x="791" y="486">Selected answer and warnings</text>
+  <path class="blue" d="M921 524V551"/>
+  <path class="blue optional" d="M181 524V580H388"/>
+  <rect x="392" y="554" width="680" height="53" rx="10" fill="#18342f" stroke="#458477"/>
+  <text class="label" x="413" y="586">Execution traces and metrics</text>
+  <text class="sub" x="672" y="586">Node outcomes · measured latency · reported usage</text>
+</svg>

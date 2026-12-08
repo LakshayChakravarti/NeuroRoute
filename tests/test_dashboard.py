@@ -171,3 +171,54 @@ def test_benchmark_renders_run_summary_and_side_by_side_review(interface):
     assert any("1/1 completed prompt pairs" in status.value for status in app.success)
     assert sum(item.value == "72" for item in app.markdown) == 2
     assert any("Download benchmark CSV" == item.label for item in app.get("download_button"))
+
+
+def test_read_only_mode_disables_live_playground_and_benchmark(interface, monkeypatch):
+    app, _, factory = interface
+    monkeypatch.setenv("NEUROROUTE_ENABLE_LIVE", "false")
+    _navigate(app, "AI Playground")
+    assert next(button for button in app.button if button.label == "Run Inference").disabled
+    assert any("Live inference is disabled" in item.value for item in app.info)
+    _navigate(app, "Benchmark")
+    assert next(button for button in app.button if button.label == "Quick Benchmark").disabled
+    factory.assert_not_called()
+
+
+def test_no_key_can_view_published_benchmark(monkeypatch, tmp_path):
+    import benchmark_view
+
+    missing_results = tmp_path / "benchmark" / "results.csv"
+    monkeypatch.setattr(dashboard, "BENCHMARK_PATH", missing_results)
+    monkeypatch.setattr(benchmark_view, "BENCHMARK_PATH", missing_results)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("NEUROROUTE_ENABLE_LIVE", raising=False)
+    monkeypatch.setattr("core.providers.load_dotenv", lambda *_: None)
+    factory = Mock()
+    monkeypatch.setattr("core.providers.GeminiProvider", factory)
+    app = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    _navigate(app, "AI Playground")
+    assert next(button for button in app.button if button.label == "Run Inference").disabled
+    assert any("GEMINI_API_KEY" in item.value for item in app.warning)
+    _navigate(app, "Benchmark")
+    assert any("12/12 completed prompt pairs" in item.value for item in app.success)
+    assert any("Download benchmark CSV" == item.label for item in app.get("download_button"))
+    factory.assert_not_called()
+
+
+def test_nested_streamlit_settings_use_secret_fallback(monkeypatch):
+    from collections import ChainMap
+    import app
+
+    monkeypatch.setattr(app.st, "secrets", {"neuroroute": ChainMap({
+        "GEMINI_API_KEY": "private-test-value",
+        "GEMINI_FAST_MODEL": "example-fast-model",
+        "NEUROROUTE_ENABLE_LIVE": False,
+    })})
+    monkeypatch.setattr("core.providers.load_dotenv", lambda *_: None)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_FAST_MODEL", raising=False)
+    monkeypatch.delenv("NEUROROUTE_ENABLE_LIVE", raising=False)
+    settings, enabled = app._dashboard_configuration()
+    assert settings.fast_model == "example-fast-model"
+    assert settings.api_key == SecretStr("private-test-value")
+    assert not enabled

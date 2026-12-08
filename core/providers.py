@@ -2,6 +2,8 @@
 
 import math
 import os
+from collections import ChainMap
+from collections.abc import Mapping
 from pathlib import Path
 from time import perf_counter
 from typing import Literal
@@ -27,13 +29,14 @@ class GeminiSettings(BaseModel):
     timeout_ms: int = 30_000
 
     @classmethod
-    def from_env(cls) -> "GeminiSettings":
+    def from_env(cls, fallback: Mapping[str, str] | None = None) -> "GeminiSettings":
         load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        values = ChainMap(os.environ, fallback or {})
+        api_key = values.get("GEMINI_API_KEY", "").strip()
         if not api_key:
             raise ProviderError("configuration", "Set GEMINI_API_KEY in the repository's .env file.")
         try:
-            seconds = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "30"))
+            seconds = float(values.get("GEMINI_TIMEOUT_SECONDS", "30"))
             if not math.isfinite(seconds) or not 0.001 <= seconds <= 3600:
                 raise ValueError
         except ValueError:
@@ -42,9 +45,9 @@ class GeminiSettings(BaseModel):
             ) from None
         return cls(
             api_key=SecretStr(api_key),
-            fast_model=normalize_model_id(os.getenv("GEMINI_FAST_MODEL", "")),
-            advanced_model=normalize_model_id(os.getenv("GEMINI_ADVANCED_MODEL", "")),
-            verifier_model=normalize_model_id(os.getenv("GEMINI_VERIFIER_MODEL", "")),
+            fast_model=normalize_model_id(values.get("GEMINI_FAST_MODEL", "")),
+            advanced_model=normalize_model_id(values.get("GEMINI_ADVANCED_MODEL", "")),
+            verifier_model=normalize_model_id(values.get("GEMINI_VERIFIER_MODEL", "")),
             timeout_ms=round(seconds * 1000),
         )
 
