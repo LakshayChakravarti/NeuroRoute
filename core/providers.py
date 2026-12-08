@@ -1,7 +1,9 @@
 """Gemini inference, model discovery, and provider-reported invocation metrics."""
 
+import logging
 import math
 import os
+import re
 from collections import ChainMap
 from collections.abc import Mapping
 from pathlib import Path
@@ -15,6 +17,7 @@ from google.genai import errors, types
 from pydantic import BaseModel, SecretStr
 
 ModelRole = Literal["fast", "advanced", "verifier"]
+_LOGGER = logging.getLogger(__name__)
 
 
 def normalize_model_id(value: str) -> str:
@@ -86,7 +89,8 @@ class InferenceResult(BaseModel):
 def translate_error(
     exc: Exception, start: float, model_id: str | None = None,
 ) -> ProviderError:
-    code = getattr(exc, "code", None)
+    status = getattr(exc, "code", None)
+    code = status if type(status) is int and 100 <= status <= 599 else None
     # Inspect service details for classification only. They can contain secrets.
     detail = str(getattr(exc, "message", "")).casefold()
     if code in (401, 403) or "api_key_invalid" in detail or "api key not valid" in detail:
@@ -101,6 +105,10 @@ def translate_error(
         category, message = "model_unavailable", "Gemini model or API endpoint is unavailable."
     elif isinstance(exc, httpx.RequestError):
         category, message = "connection", "Could not reach Gemini."
+    elif code == 400:
+        category, message = "api_error", "Gemini rejected the request parameters."
+    elif code is not None and code >= 500:
+        category, message = "api_error", "Gemini returned an upstream server error."
     else:
         category, message = "api_error", "Gemini request failed."
     return ProviderError(
@@ -124,6 +132,13 @@ class GeminiProvider:
     def close(self) -> None:
         self.client.close()
 
+    def _log_failure(self, operation: str, error: ProviderError) -> None:
+        model = error.model_id or ""
+        key = self.settings.api_key.get_secret_value()
+        safe_model = model if re.fullmatch(r"gemini-[a-z0-9.-]{1,100}", model) and key not in model else None
+        _LOGGER.warning("Gemini %s failed model=%s upstream_status=%s category=%s description=%s",
+                        operation, safe_model, error.status_code, error.category, error)
+
     def discover_models(self) -> list[str]:
         start = perf_counter()
         try:
@@ -133,7 +148,9 @@ class GeminiProvider:
                 if model.name and "generateContent" in (model.supported_actions or [])
             })
         except (errors.APIError, httpx.RequestError, TimeoutError) as exc:
-            raise translate_error(exc, start) from None
+            failure = translate_error(exc, start)
+            self._log_failure("discovery", failure)
+            raise failure from None
 
     def resolve_models(self, available: list[str]) -> dict[ModelRole, str]:
         # Auto-select general-purpose text models. Explicit settings can select
@@ -161,9 +178,11 @@ class GeminiProvider:
             ("verifier", self.settings.verifier_model or advanced or fast or fallback),
         ):
             if not model or model not in available:
-                raise ProviderError(
-                    "model_unavailable", f"No available generateContent model for role {role}."
+                failure = ProviderError(
+                    "model_unavailable", f"No available generateContent model for role {role}.",
                 )
+                self._log_failure("model resolution", failure)
+                raise failure
             resolved[role] = model
         self._models = resolved
         return resolved.copy()
@@ -181,7 +200,9 @@ class GeminiProvider:
                 model=model_id, contents=prompt, config=config,
             )
         except (errors.APIError, httpx.RequestError, TimeoutError) as exc:
-            raise translate_error(exc, start, model_id) from None
+            failure = translate_error(exc, start, model_id)
+            self._log_failure("generation", failure)
+            raise failure from None
         latency = (perf_counter() - start) * 1000
         metadata = response.usage_metadata
         usage = None if metadata is None else TokenUsage(
@@ -193,10 +214,12 @@ class GeminiProvider:
         )
         response_text = response.text
         if not response_text or not response_text.strip():
-            raise ProviderError(
+            failure = ProviderError(
                 "empty_response", "Gemini returned no text.",
                 model_id=model_id, latency_ms=latency, usage=usage,
             )
+            self._log_failure("generation", failure)
+            raise failure
         return InferenceResult(
             role=role, model_id=model_id, model_version=response.model_version,
             text=response_text, latency_ms=latency, usage=usage,

@@ -79,7 +79,7 @@ def test_configured_models(provider):
         (httpx.ConnectError("test-secret"), "connection"),
     ],
 )
-def test_api_errors_are_safe(provider, exception, category):
+def test_api_errors_are_safe(provider, exception, category, caplog):
     provider.resolve_models(["gemini-test-flash"])
     provider.client.models.generate_content.side_effect = exception
     with pytest.raises(ProviderError) as raised:
@@ -89,6 +89,18 @@ def test_api_errors_are_safe(provider, exception, category):
     assert error.model_id == "gemini-test-flash"
     assert error.latency_ms >= 0
     assert "test-secret" not in str(error)
+    assert "model=gemini-test-flash" in caplog.text
+    assert f"upstream_status={error.status_code}" in caplog.text
+    assert f"category={category} description={error}" in caplog.text
+    assert "test-secret" not in caplog.text
+
+
+def test_discovery_error_logs_status_without_raw_details(provider, caplog):
+    provider.client.models.list.side_effect = errors.ServerError(503, {"error": {"message": "test-secret"}})
+    with pytest.raises(ProviderError, match="upstream server error"):
+        provider.discover_models()
+    assert "discovery failed model=None upstream_status=503 category=api_error" in caplog.text
+    assert "test-secret" not in caplog.text
 
 
 def test_empty_response(provider):
