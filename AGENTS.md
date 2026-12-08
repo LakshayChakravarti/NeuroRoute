@@ -224,3 +224,47 @@ displayed the same execution. Benchmark showed its empty state.
 - Remaining external steps are to capture the submission screenshots,
   record and upload the demo, deploy with the read-only settings if needed,
   fill the two URL placeholders, and submit through the hackathon portal.
+
+## NeuroRoute V2 foundation
+
+- V2 lives on `neuroroute-v2`. The `v1.0-stable` tag marks `090bf54` on
+  `main`. The Streamlit app is still available with the original launch
+  command and continues to use the same core and evidence.
+- `frontend/` uses React, Vite and TypeScript with custom CSS, Framer
+  Motion, React Flow, Recharts and Lucide. The interface uses a warm
+  canvas, lime/lavender/coral/sky panels, ink borders and offset shadows.
+  Motion honors reduced-motion preferences. React Flow lays out actual
+  dependencies and maps actual trace statuses to the graph.
+- FastAPI in `api/` adapts the existing engine, published evidence and
+  local metadata. Routes are `GET /api/health`, `GET /api/system`,
+  `POST /api/inference`, `GET /api/benchmark`, `GET /api/benchmark.csv`,
+  `GET /api/history`, and `GET /api/metrics/{run_id}`. Inference takes `prompt` and
+  `confidence_threshold`. Full traces live in the current browser session.
+  History contains only recorded metadata.
+- From the repository root, install with
+  `python -m pip install -r requirements-v2.txt` in the virtual environment
+  and `npm.cmd ci --prefix frontend` on Windows. Use Node 20.19+ or 22.12+.
+- Start the API and frontend in separate terminals:
+
+      .\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+      npm.cmd run dev --prefix frontend
+
+  Open `http://127.0.0.1:5173`. Use `$env:NEUROROUTE_V2_LIVE='1'` in the
+  API terminal before startup to opt into live inference with the already
+  configured Gemini key. The API honors `NEUROROUTE_ENABLE_LIVE=false`.
+  It binds to loopback in the documented launch, checks local request host,
+  client and browser origin, and allows one inference at a time per process.
+  Keep live mode off on a public deployment. The Vite proxy handles local
+  browser connectivity without a permissive CORS configuration.
+- Verify with `npm.cmd run build --prefix frontend` and
+  `.\.venv\Scripts\python.exe -m pytest -q`. Published evidence is read
+  directly from `evidence/phase5/` and stays available in read-only mode.
+  V2 verification passed 117 Python tests, including the 113 stable tests.
+  Chrome rendered all six views. A live Playground request returned 72
+  via Calculator → Fast model in 1.12 s with 125 provider-reported tokens.
+  The graph showed the same plan and the run appeared in Analytics.
+- Overview, Playground, Execution Graph, Analytics and Benchmark use actual
+  data. Inference Arena is a labeled foundation and links to published
+  comparisons. Live inference currently returns a complete serialized result.
+  The next phase can add execution events, a live Arena comparison, and
+  configurable routing policies while preserving validated plan limits.
