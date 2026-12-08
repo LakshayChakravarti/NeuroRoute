@@ -6,4 +6,11 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
+.secrets/
+credentials.json
+service-account*.json
+*.pem
+*.key
