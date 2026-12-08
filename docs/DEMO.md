@@ -31,3 +31,13 @@ Use a clean browser window at 100% zoom. Keep configuration editors and unrelate
 | `analytics.png` | Aggregate metrics and the first charts |
 | `benchmark.png` | Published run, paired metrics, and completeness indicator |
 | `escalation.png` | The executed conditional path or the confidence tab with escalation details, if available |
+
+## V2 read-only walkthrough
+
+1. Open the production workspace and choose Playground.
+2. Select the calculator example, then choose **Preview Route**. Compare the four actual plans generated from the same prompt.
+3. Choose **Inspect planned graph**. Inspect the calculator and its dependencies. Planned nodes show no runtime metrics.
+4. Open **Recorded Replay** in Execution Graph. Step through the arithmetic or handbook route, then inspect the recorded answer and run totals. The evidence supports manual inspection of node order.
+5. Open `#recorded-arena` to compare the published arithmetic pair, then open Benchmark to explain the original experiment and its limitations.
+
+Use the read-only walkthrough when Gemini returns HTTP 429. Live NDJSON worked for the V2 Playground. Successful live Arena comparison remains unverified. The published benchmark covers the original balanced configuration, and monetary cost reduction remains unestablished.

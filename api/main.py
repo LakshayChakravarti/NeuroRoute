@@ -1,6 +1,7 @@
 """FastAPI adapter for the existing orchestration engine and published evidence."""
 
 import os
+import re
 from contextlib import contextmanager
 from functools import lru_cache
 from threading import Lock
@@ -13,20 +14,28 @@ from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.arena import compare
-from api.schemas import InferenceRequest, PublishedBenchmark, SystemStatus
+from api.frontend import Frontend
+from api.schemas import InferenceRequest, PublishedBenchmark, ReplayCatalog, ReplayExample, RoutePreview, SystemStatus
 from api.streaming import stream
 from benchmarks.analysis import summarize
 from benchmarks.dataset import CASES
 from benchmarks.runner import BenchmarkError, BenchmarkStore, export_csv
 from core.executor import ExecutionEngine, ExecutionResult
+from core.complexity import assess_complexity
 from core.events import EventEmitter
 from core.metrics import ExecutionMetrics
-from core.planner import POLICIES, RoutingPolicy
+from core.planner import POLICIES, RoutingPolicy, build_plan
 from core.providers import GeminiProvider, GeminiSettings, ProviderError
 from dashboard import METRICS_DIRECTORY, PRICING_PATH, ROOT, load_history, load_pricing
 
 app = FastAPI(title="NeuroRoute V2", version="2.0.0")
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"], www_redirect=False)
+_LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+_PUBLIC_HOSTS = {
+    host.strip().lower() for host in os.getenv("NEUROROUTE_PUBLIC_HOSTS", "").split(",")
+    if re.fullmatch(r"[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*", host.strip())
+}
+app.add_middleware(Frontend)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=sorted(_LOCAL_HOSTS | _PUBLIC_HOSTS), www_redirect=False)
 _ORIGINS = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (5173, 8000)}
 _LOOPBACK_CLIENTS = {"127.0.0.1", "::1"}
 _INFERENCE_LOCK = Lock()
@@ -51,18 +60,19 @@ def _live_enabled() -> bool:
 async def _invalid_request(request: Request, _exc: RequestValidationError) -> JSONResponse:
     detail = (
         "Send a prompt between 1 and 10,000 characters and a confidence threshold between 0 and 1."
-        if request.url.path.startswith(("/api/inference", "/api/arena")) else "The request contains invalid input."
+        if request.url.path.startswith(("/api/inference", "/api/arena", "/api/preview")) else "The request contains invalid input."
     )
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.get("/api/system", response_model=SystemStatus)
-def system() -> SystemStatus:
+def system(request: Request) -> SystemStatus:
     settings = _settings()
     models = {role: (getattr(settings, f"{role}_model") or None) if settings else None
               for role in ("fast", "advanced", "verifier")}
     return SystemStatus(credentials_configured=settings is not None,
-                        live_enabled=settings is not None and _live_enabled(), models=models)
+                        live_enabled=settings is not None and _live_enabled()
+                        and request.url.hostname in _LOCAL_HOSTS, models=models)
 
 
 @app.get("/api/health")
@@ -72,7 +82,10 @@ def health() -> dict[str, str]:
 
 def _authorize(request: Request) -> GeminiSettings:
     origin = request.headers.get("origin")
-    if not request.client or request.client.host not in _LOOPBACK_CLIENTS or (origin and origin not in _ORIGINS):
+    same_origin = f"{request.url.scheme}://{request.url.netloc}"
+    if (request.url.hostname not in _LOCAL_HOSTS or not request.client
+            or request.client.host not in _LOOPBACK_CLIENTS
+            or (origin and origin not in _ORIGINS and origin != same_origin)):
         raise HTTPException(403, "Live inference is limited to the local workspace.")
     if request.headers.get("sec-fetch-site") == "cross-site":
         raise HTTPException(403, "Live inference requires the local workspace.")
@@ -106,6 +119,17 @@ def _engine(settings: GeminiSettings, *, persist: bool = True, prepare_models: b
 @app.get("/api/policies", response_model=list[RoutingPolicy])
 def policies() -> list[RoutingPolicy]:
     return list(POLICIES.values())
+
+
+@app.post("/api/preview", response_model=RoutePreview)
+def preview(payload: InferenceRequest, response: Response) -> RoutePreview:
+    assessment = assess_complexity(payload.prompt)
+    policy = payload.effective_policy()
+    plan = build_plan(assessment, policy=policy)
+    alternatives = [plan if option.name == policy.name else build_plan(assessment, policy=option)
+                    for option in POLICIES.values()]
+    response.headers["Cache-Control"] = "no-store"
+    return RoutePreview(prompt=payload.prompt, assessment=assessment, plan=plan, alternatives=alternatives)
 
 
 @app.post("/api/inference", response_model=ExecutionResult)
@@ -157,8 +181,12 @@ def arena_stream(payload: InferenceRequest, request: Request) -> StreamingRespon
                 events.emit("execution_completed" if result.differences else "execution_failed", arena=result)
         except HTTPException as exc:
             events.emit("execution_failed", error=exc.detail)
-        except ProviderError:
-            events.emit("execution_failed", error="Gemini could not make the configured models available.")
+        except ProviderError as exc:
+            if exc.status_code == 429 or exc.category in {"quota_exhausted", "rate_limit"}:
+                events.emit("execution_failed", error="Gemini quota or rate limit prevented model discovery.",
+                            quota_limited=True)
+            else:
+                events.emit("execution_failed", error="Gemini could not make the configured models available.")
 
     return stream(work)
 
@@ -184,6 +212,23 @@ def benchmark() -> PublishedBenchmark:
     return _published()
 
 
+@app.get("/api/replay", response_model=ReplayCatalog)
+def replay() -> ReplayCatalog:
+    evidence = _published()
+    cases = {
+        "capital": "Factual inference", "arithmetic": "Calculator-assisted inference",
+        "leave": "Retrieval-assisted inference", "migration": "Complex reasoning and verification",
+    }
+    examples = []
+    for prompt_id, title in cases.items():
+        eligible = [row for row in evidence.attempts if row.prompt_id == prompt_id and row.mode == "adaptive"
+                    and row.completed]
+        if eligible:
+            examples.append(ReplayExample(title=title, prompt=evidence.prompts[prompt_id],
+                                          attempt=max(eligible, key=lambda row: row.attempt)))
+    return ReplayCatalog(run_id=evidence.run_id, examples=examples)
+
+
 @app.get("/api/benchmark.csv")
 def benchmark_csv() -> Response:
     return Response(export_csv(_published().attempts), media_type="text/csv",
@@ -191,13 +236,17 @@ def benchmark_csv() -> Response:
 
 
 @app.get("/api/history", response_model=list[ExecutionMetrics])
-def history() -> list[ExecutionMetrics]:
+def history(request: Request) -> list[ExecutionMetrics]:
+    if request.url.hostname not in _LOCAL_HOSTS:
+        return []
     records, _ = load_history(METRICS_DIRECTORY, ())
     return records[-100:]
 
 
 @app.get("/api/metrics/{run_id}", response_model=ExecutionMetrics)
-def metrics(run_id: UUID) -> ExecutionMetrics:
+def metrics(run_id: UUID, request: Request) -> ExecutionMetrics:
+    if request.url.hostname not in _LOCAL_HOSTS:
+        raise HTTPException(404, "Execution metrics were not found.")
     try:
         return ExecutionMetrics.model_validate_json((METRICS_DIRECTORY / f"{run_id}.json").read_bytes())
     except FileNotFoundError:

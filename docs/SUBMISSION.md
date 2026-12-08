@@ -36,3 +36,11 @@ Future work includes repeated trials, broader human grading, semantic retrieval,
 - Record the [guided demo](DEMO.md), then upload it to the hackathon's accepted host and verify the viewing permissions.
 - Follow the [deployment guide](DEPLOYMENT.md) if a hosted demo is required, then verify the URL and CSV download.
 - Replace both URL placeholders and submit the links, description and evidence through the hackathon portal.
+
+## V2 submission addendum
+
+NeuroRoute V2 adds a React workspace and a FastAPI adapter over the existing orchestration engine. The workspace streams live Playground events, graphs actual and planned paths, compares routing policies without model usage, and steps through benchmark-backed executions. The read-only demo can run through a single FastAPI process. Arena supports a live fixed-versus-adaptive pair and a recorded arithmetic comparison.
+
+Use the published benchmark as evidence for the original balanced configuration. V2 policy comparisons show planned behavior. Those policies have yet to be independently benchmarked. Gemini quota blocked verification of a successful live Arena pair. Monetary cost reduction remains unestablished.
+
+Before submitting, capture the read-only walkthrough, link the V2 branch, and verify any hosted URL you include.

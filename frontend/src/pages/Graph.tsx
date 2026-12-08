@@ -5,8 +5,9 @@ import '@xyflow/react/dist/style.css'
 import { BrainCircuit, Calculator, Database, GitBranch, MessageSquare, Route, ShieldCheck, Workflow, Zap } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { Card, Empty, Jump, PageHeader } from '../components/ui'
+import { RecordedReplay } from '../components/RecordedReplay'
 import { milliseconds, nodeLabels, number } from '../services/api'
-import type { Execution, Kind, PlanNode, RunEvent, Trace } from '../services/api'
+import type { Execution, Kind, PlanNode, RoutePreview, RunEvent, Trace } from '../services/api'
 
 type Stage = Kind | 'input' | 'analysis' | 'plan' | 'response' | 'escalation'
 type FlowData = {
@@ -102,12 +103,16 @@ function buildFlow(result: GraphRun, animate: boolean) {
   return { nodes, edges }
 }
 
-export function Graph({ result, events, prompt, pending }: {
+export function Graph({ result, events, prompt, pending, preview, mode }: {
   result: Execution | null; events: RunEvent[]; prompt: string; pending: boolean
+  preview: RoutePreview | null; mode: 'graph' | 'route-preview' | 'replay'
 }) {
   const [selected, setSelected] = useState('plan')
   const reduced = useReducedMotion()
   const run = useMemo<GraphRun | null>(() => {
+    if (mode === 'route-preview') return preview ? { ...preview, id: `preview:${preview.prompt}:${preview.plan.policy?.name}:${preview.plan.limits.confidence_threshold}`,
+      traces: [], terminal: false, final_node_id: null, final_response: null } : null
+    if (mode === 'replay') return null
     if (result && !pending) return { ...result, id: result.metrics.run_id, terminal: true }
     const assessment = events.find((event) => event.type === 'complexity_assessed')?.data.assessment
     const planEvent = events.find((event) => event.type === 'plan_generated')
@@ -117,15 +122,19 @@ export function Graph({ result, events, prompt, pending }: {
     const activeId = pending && !traces.some((trace) => trace.node_id === started) ? started : undefined
     return { assessment, plan: planEvent.data.plan, traces, activeId, prompt, id: planEvent.execution_id,
       final_node_id: null, final_response: null, terminal: false }
-  }, [result, events, prompt, pending])
+  }, [result, events, prompt, pending, preview, mode])
   const flow = useMemo(() => run ? buildFlow(run, !reduced) : null, [run, reduced])
   const item = flow?.nodes.find((node) => node.id === selected)?.data
   return <>
-    <PageHeader title="Execution Graph" description="The validated plan and actual outcomes from the latest Playground run." />
-    {!flow || !run ? <Empty title={pending ? 'Waiting for the execution plan' : 'No execution to inspect'} action={<Jump to="playground" accent>Open Playground</Jump>}>
-      {pending ? 'The graph will populate once the planner emits its result.' : 'Run a prompt in Playground to see the selected models, tools, and dependencies.'}
+    <PageHeader title="Execution Graph" description="Inspect live execution, preview planned dependencies, or step through published evidence." />
+    <nav className="graph-tabs" aria-label="Execution graph views">
+      {([['graph', 'Latest execution'], ['route-preview', 'Route Preview'], ['replay', 'Recorded Replay']] as const).map(([key, label]) =>
+        <a key={key} href={`#${key}`} className={`button ${mode === key ? 'button-accent' : ''}`} aria-current={mode === key ? 'page' : undefined}>{label}</a>)}
+    </nav>
+    {mode === 'replay' ? <RecordedReplay /> : !flow || !run ? <Empty title={mode === 'route-preview' ? 'No plan to inspect' : pending ? 'Waiting for the execution plan' : 'No execution to inspect'} action={<Jump to="playground" accent>Open Playground</Jump>}>
+      {mode === 'route-preview' ? 'Select Preview Route in Playground to generate a plan.' : pending ? 'The graph will populate once the planner emits its result.' : 'Run a prompt in Playground to see the selected models, tools, and dependencies.'}
     </Empty> : <div className="grid graph-layout">
-      <Card className="graph-card"><div className="graph-caption"><span><Route size={17} /> Execution #{run.id.slice(0, 8)} {pending ? '· Live' : ''}</span>
+      <Card className="graph-card"><div className="graph-caption"><span><Route size={17} /> {mode === 'route-preview' ? 'Planned route · No execution' : `Execution #${run.id.slice(0, 8)}${pending ? ' · Live' : ''}`}</span>
         <span>Dashed edges indicate escalation</span></div>
         <div className="flow" aria-label="Execution graph. Select a node for details.">
           <ReactFlow<FlowNode, Edge> key={run.id} nodes={flow.nodes} edges={flow.edges} nodeTypes={nodeTypes}

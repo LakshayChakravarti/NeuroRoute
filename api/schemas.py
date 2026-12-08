@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from benchmarks.analysis import BenchmarkSummary
 from benchmarks.runner import BenchmarkAttempt
-from core.planner import POLICIES, ExecutionLimits, PolicyName, RoutingPolicy
+from core.complexity import ComplexityAssessment
+from core.planner import POLICIES, ExecutionLimits, ExecutionPlan, PolicyName, RoutingPolicy
 
 
 class InferenceRequest(BaseModel):
@@ -31,6 +32,25 @@ class SystemStatus(BaseModel):
     credentials_configured: bool
     live_enabled: bool
     models: dict[str, str | None]
+
+
+class RoutePreview(BaseModel):
+    prompt: str
+    assessment: ComplexityAssessment
+    plan: ExecutionPlan
+    alternatives: list[ExecutionPlan]
+
+
+class ReplayExample(BaseModel):
+    title: str
+    prompt: str
+    attempt: BenchmarkAttempt
+
+
+class ReplayCatalog(BaseModel):
+    run_id: str
+    detail: Literal["attempt_order_only"] = "attempt_order_only"
+    examples: list[ReplayExample]
 
 
 class PublishedBenchmark(BaseModel):

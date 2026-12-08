@@ -135,6 +135,22 @@ export interface ArenaResult {
   } | null
 }
 
+export interface RoutePreview {
+  prompt: string
+  assessment: Execution['assessment']
+  plan: Execution['plan']
+  alternatives: Execution['plan'][]
+}
+
+export interface ReplayCatalog {
+  run_id: string
+  detail: 'attempt_order_only'
+  examples: { title: string; prompt: string; attempt: Benchmark['attempts'][number] & {
+    timestamp: string; model_calls: number; successful_model_calls: number; escalations: number;
+    tools: Kind[]; confidence: number | null; confidence_method: Confidence['method'] | null;
+  } }[]
+}
+
 export type EventType =
   | 'execution_started' | 'complexity_assessed' | 'plan_generated' | 'node_started' | 'node_completed'
   | 'node_skipped' | 'node_failed' | 'confidence_evaluated' | 'escalation_triggered'
@@ -157,6 +173,7 @@ export interface RunEvent {
     result?: Execution
     arena?: ArenaResult
     error?: string
+    quota_limited?: boolean
     pipeline?: Mode
     side?: ArenaSide
   }
@@ -223,11 +240,20 @@ export const api = {
   benchmark: () => request<Benchmark>('benchmark'),
   history: () => request<Metrics[]>('history'),
   policies: () => request<RoutingPolicy[]>('policies'),
+  replay: () => request<ReplayCatalog>('replay'),
+  preview: (prompt: string, policy: PolicyName, confidence_threshold: number) => request<RoutePreview>('preview', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, policy, confidence_threshold }),
+  }),
   run: (prompt: string, confidence_threshold: number) => request<Execution>('inference', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt, confidence_threshold }),
   }),
+}
+
+export function isQuotaLimited(error: string | null | undefined): boolean {
+  return /\b(?:quota_exhausted|rate_limit|HTTP 429)\b|Gemini quota or rate limit/i.test(error || '')
 }
 
 export async function streamRun(

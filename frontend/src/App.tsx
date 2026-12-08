@@ -8,16 +8,21 @@ import { Arena } from './pages/Arena'
 import { Playground } from './pages/Playground'
 import type { PlaygroundState } from './pages/Playground'
 import { api, streamRun } from './services/api'
-import type { Benchmark, Metrics, PolicyName, RoutingPolicy, SystemStatus } from './services/api'
+import type { Benchmark, Metrics, PolicyName, RoutePreview, RoutingPolicy, SystemStatus } from './services/api'
 
 const Graph = lazy(() => import('./pages/Graph').then((module) => ({ default: module.Graph })))
 
-function currentPage(): Page {
-  return navigation.find(({ path }) => `#${path}` === window.location.hash)?.path || 'overview'
+function currentRoute() {
+  return window.location.hash.slice(1) || window.location.pathname.slice(1)
 }
 
 export function App() {
-  const [page, setPage] = useState(currentPage)
+  const [route, setRoute] = useState(currentRoute)
+  const page: Page = route === 'replay' || route === 'route-preview' ? 'graph' : route === 'recorded-arena' ? 'arena'
+    : navigation.find(({ path }) => path === route)?.path || 'overview'
+  const [preview, setPreview] = useState<RoutePreview | null>(null)
+  const [previewPending, setPreviewPending] = useState(false)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const [mobileNav, setMobileNav] = useState(false)
   const [system, setSystem] = useState<SystemStatus | null>(null)
   const [benchmark, setBenchmark] = useState<Benchmark | null>(null)
@@ -35,7 +40,7 @@ export function App() {
 
   useEffect(() => {
     const navigate = () => {
-      setPage(currentPage())
+      setRoute(currentRoute())
       setMobileNav(false)
       window.scrollTo({ top: 0 })
     }
@@ -58,6 +63,20 @@ export function App() {
   function selectPolicy(name: PolicyName) {
     const policy = policies.find((item) => item.name === name)
     if (policy) setState((old) => ({ ...old, policy: name, threshold: policy.limits.confidence_threshold }))
+  }
+
+  async function previewRoute() {
+    if (previewPending || !state.prompt.trim()) return
+    setPreviewPending(true)
+    setPreviewError(null)
+    setPreview(null)
+    try {
+      setPreview(await api.preview(state.prompt.trim(), state.policy, state.threshold))
+    } catch (error) {
+      setPreviewError(error instanceof Error ? error.message : 'The route preview failed.')
+    } finally {
+      setPreviewPending(false)
+    }
   }
 
   async function runInference() {
@@ -117,11 +136,13 @@ export function App() {
           {page === 'playground' && <Playground system={system} state={state} policies={policies} setPolicy={selectPolicy}
             setPrompt={(prompt) => setState((old) => ({ ...old, prompt }))}
             setThreshold={(threshold) => setState((old) => ({ ...old, threshold }))}
-            onRun={runInference} />}
+            onRun={runInference} onPreview={previewRoute} preview={preview} previewPending={previewPending} previewError={previewError} />}
           {page === 'graph' && <Suspense fallback={<p role="status">Loading execution graph…</p>}>
-            <Graph result={state.result} events={state.events} prompt={state.submittedPrompt} pending={state.pending} />
+            <Graph result={state.result} events={state.events} prompt={state.submittedPrompt} pending={state.pending}
+              preview={preview} mode={route === 'replay' || route === 'route-preview' ? route : 'graph'} />
           </Suspense>}
-          {page === 'arena' && <Arena system={system} benchmark={benchmark} policies={policies} playgroundPending={state.pending} />}
+          {page === 'arena' && <Arena system={system} benchmark={benchmark} policies={policies} playgroundPending={state.pending}
+            recordedOnly={route === 'recorded-arena'} />}
           {page === 'analytics' && <Analytics history={history} error={historyError} />}
           {page === 'benchmark' && <Benchmarks benchmark={benchmark} error={benchmarkError} />}
         </motion.div>

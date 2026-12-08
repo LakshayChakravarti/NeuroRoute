@@ -307,3 +307,13 @@ displayed the same execution. Benchmark showed its empty state.
   A final Budget First run through the Vite proxy confirmed the retrieval
   node and returned Gemini quota exhaustion for both Advanced calls.
   Mocked integration tests verified the complete comparison and policy paths.
+
+## V2 Phase 3 handoff
+
+- `POST /api/preview` validates the prompt and selected policy, then returns the local assessment, plan, and four policy alternatives. The submitted confidence override applies only to the selected plan. No provider setup, tools, or execution records are involved.
+- `GET /api/replay` reads the published results and selects four completed Adaptive examples. The React replay exposes ordered node attempts and measured run totals. The evidence has no per-node timing, detailed outputs, or escalation example.
+- FastAPI serves the portable `frontend/dist` directory alongside the API. Unknown API routes retain JSON errors. Development still uses the Vite proxy. The multi-stage Dockerfile packages the compiled UI and backend.
+- Default mode is read-only. Set `NEUROROUTE_PUBLIC_HOSTS` at process start for an approved public hostname. Live endpoints still require loopback and explicit opt-in. Arena reports Gemini discovery quota failures without retrying.
+- The full Python suite and the React production build are the release checks. See README for setup and DEMO for the quota-resilient walkthrough. Record the read-only demo and verify a hosted URL before claiming deployment.
+
+Phase 3 verification recorded 130 passing Python tests and a successful TypeScript/Vite production build. Chrome opened the built app directly through FastAPI on loopback port 8002. It generated the read-only arithmetic plan, rendered its React Flow graph, stepped through the factual replay to the recorded answer, and loaded the recorded Arena. No Gemini calls were made during Phase 3 verification. Docker was unavailable locally and the image build remains unverified.

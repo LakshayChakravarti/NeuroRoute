@@ -3,8 +3,9 @@ import type { FormEvent } from 'react'
 import { Answer, Card, Jump, ModelList, PageHeader, Stat } from '../components/ui'
 import { LiveTimeline } from '../components/LiveTimeline'
 import { PolicyCards } from '../components/PolicyCards'
-import { cost, method, milliseconds, nodeLabels, number } from '../services/api'
-import type { Execution, PolicyName, RoutingPolicy, RunEvent, SystemStatus } from '../services/api'
+import { QuotaNotice } from '../components/QuotaNotice'
+import { cost, isQuotaLimited, method, milliseconds, nodeLabels, number } from '../services/api'
+import type { Execution, PolicyName, RoutePreview, RoutingPolicy, RunEvent, SystemStatus } from '../services/api'
 
 const examples = [
   { name: 'Factual', prompt: 'What is the capital of Japan?' },
@@ -30,7 +31,7 @@ export interface PlaygroundState {
   submittedPrompt: string
 }
 
-export function Playground({ system, state, policies, setPolicy, setPrompt, setThreshold, onRun }: {
+export function Playground({ system, state, policies, setPolicy, setPrompt, setThreshold, onRun, onPreview, preview, previewPending, previewError }: {
   system: SystemStatus | null
   state: PlaygroundState
   policies: RoutingPolicy[]
@@ -38,6 +39,10 @@ export function Playground({ system, state, policies, setPolicy, setPrompt, setT
   setPrompt: (value: string) => void
   setThreshold: (value: number) => void
   onRun: () => void
+  onPreview: () => void
+  preview: RoutePreview | null
+  previewPending: boolean
+  previewError: string | null
 }) {
   const { prompt, threshold, pending, error, result } = state
   function submit(event: FormEvent) {
@@ -65,18 +70,41 @@ export function Playground({ system, state, policies, setPolicy, setPrompt, setT
           disabled={!system?.live_enabled || pending || !prompt.trim()}>
           {pending ? <LoaderCircle className="spinner" size={17} /> : <Play size={17} />}
           {pending ? 'Running inference…' : 'Run inference'}</button>
+          <button type="button" className={`button ${system?.live_enabled ? '' : 'button-accent'}`}
+            disabled={previewPending || !prompt.trim()} onClick={onPreview}>
+            {previewPending ? 'Planning…' : 'Preview Route'}</button>
           <small className="mono">{prompt.length.toLocaleString()} / 10,000</small>
         </div>
         {!system?.live_enabled && <p className="notice">{!system ? 'Connect the local FastAPI server to check configuration.'
           : system.credentials_configured ? 'Read-only mode. Set NEUROROUTE_V2_LIVE=1 when starting the local API to enable inference.'
             : 'Gemini credentials are unavailable. Set GEMINI_API_KEY on the server to enable inference.'}</p>}
         {error && <p role="alert" className="notice danger">{error}</p>}
+        {previewError && <p role="alert" className="notice danger">{previewError}</p>}
       </form></Card>
       <Card tone="sky"><div className="card-heading"><h2>Configuration</h2><Gauge size={24} /></div><ModelList system={system} />
         <div className="tool-tags"><span><Calculator size={16} /> Calculator</span><span><Database size={16} /> Local retrieval</span></div>
         <small>Tool selection follows the execution plan.</small></Card>
     </div>
     {policies.length > 0 && <PolicyCards policies={policies} selected={state.policy} onSelect={setPolicy} disabled={pending} />}
+    {(isQuotaLimited(error) || result?.errors.some(isQuotaLimited) || result?.traces.some((item) => item.provider_status_code === 429)) && <QuotaNotice />}
+    {preview && <Card tone="sky">
+      <div className="card-heading"><h2>Route Preview</h2><a href="#route-preview" className="button">Inspect planned graph</a></div>
+      <p className="muted">Planning only · No provider calls or tools executed</p>
+      <details className="disclosure"><summary>Previewed prompt</summary><p>{preview.prompt}</p></details>
+      <p><b>{preview.assessment.score} / 100 · {preview.assessment.category}</b> · {preview.assessment.task_type.replaceAll('_', ' ')}</p>
+      <ul>{preview.assessment.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+      <div className="signals">{Object.entries(preview.assessment.signals).map(([name, points]) =>
+        <div key={name}><span>{name.replaceAll('_', ' ')}</span><progress value={points} max={maxSignal[name] ?? Math.max(points, 1)} /><code>{points}</code></div>)}</div>
+      {preview.plan.notes.map((note) => <p className="notice" key={note}>{note}</p>)}
+      <h3>Same prompt, four policies</h3>
+      <p>Alternatives use their default thresholds. The selected policy uses the threshold submitted in Playground.</p>
+      <div className="preview-table"><table><thead><tr><th>Policy</th><th>Planned nodes</th><th>Model / escalation limits</th><th>Threshold</th></tr></thead>
+        <tbody>{preview.alternatives.map((plan) => <tr key={plan.policy?.name}>
+          <th scope="row">{plan.policy?.label}{plan.policy?.name === preview.plan.policy?.name ? ' (selected)' : ''}</th>
+          <td>{plan.nodes.map((node) => nodeLabels[node.type] + (node.condition.kind === 'below_confidence' ? ' (conditional)' : '')).join(', ')}</td>
+          <td>{plan.limits.max_model_calls} / {plan.limits.max_escalations}</td><td>{plan.limits.confidence_threshold.toFixed(2)}</td>
+        </tr>)}</tbody></table></div>
+    </Card>}
     <LiveTimeline events={state.events} pending={pending} started={state.started} />
     {result && <RunResult result={result} />}
   </>

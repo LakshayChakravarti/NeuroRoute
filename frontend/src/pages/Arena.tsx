@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, FlaskConical, LoaderCircle } from 'lucide-react'
 import { Answer, Card, Jump, PageHeader } from '../components/ui'
 import { PolicyCards } from '../components/PolicyCards'
-import { method, milliseconds, nodeLabels, number, streamRun } from '../services/api'
+import { QuotaNotice } from '../components/QuotaNotice'
+import { isQuotaLimited, method, milliseconds, nodeLabels, number, streamRun } from '../services/api'
 import type { ArenaResult, ArenaSide, Benchmark, PolicyName, RoutingPolicy, SystemStatus } from '../services/api'
 
 function Panel({ name, side, status, result }: {
@@ -39,8 +40,8 @@ function difference(value: number | null, suffix: string) {
   return `${value < 0 ? 'Adaptive' : 'Fixed'} · ${Math.abs(value).toLocaleString(undefined, { maximumFractionDigits: 1 })}${suffix}`
 }
 
-export function Arena({ system, benchmark, policies, playgroundPending }: {
-  system: SystemStatus | null; benchmark: Benchmark | null; policies: RoutingPolicy[]; playgroundPending: boolean
+export function Arena({ system, benchmark, policies, playgroundPending, recordedOnly }: {
+  system: SystemStatus | null; benchmark: Benchmark | null; policies: RoutingPolicy[]; playgroundPending: boolean; recordedOnly: boolean
 }) {
   const [prompt, setPrompt] = useState('')
   const [policy, setPolicy] = useState<PolicyName>('balanced')
@@ -49,6 +50,7 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
   const [result, setResult] = useState<ArenaResult | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [quotaLimited, setQuotaLimited] = useState(false)
   const controller = useRef<AbortController | null>(null)
   useEffect(() => () => { controller.current?.abort() }, [])
 
@@ -58,6 +60,7 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
     controller.current = request
     setPending(true)
     setError(null)
+    setQuotaLimited(false)
     setSides({})
     setActive(null)
     setResult(null)
@@ -70,6 +73,7 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
       })
       if (terminal.data.arena) setResult(terminal.data.arena)
       else setError(terminal.data.error || 'The comparison did not finish.')
+      setQuotaLimited(terminal.data.quota_limited === true)
     } catch (failure) {
       if (!request.signal.aborted) setError(failure instanceof Error ? failure.message : 'The comparison failed.')
     } finally {
@@ -85,7 +89,7 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
   const recorded = benchmark?.attempts.filter((row) => row.prompt_id === 'arithmetic' && !row.errors.length)
   return <>
     <PageHeader title="Inference Arena" description="One prompt, two inference paths. Fixed runs first, then Adaptive." />
-    <Card><form onSubmit={(event) => { event.preventDefault(); void run() }}>
+    {!recordedOnly && <><Card><form onSubmit={(event) => { event.preventDefault(); void run() }}>
       <div className="card-heading"><h2>Comparison prompt</h2><ArrowLeftRight size={23} /></div>
       <div className="chips">{examples.map((key) => <button type="button" key={key} disabled={pending}
         onClick={() => setPrompt(benchmark!.prompts[key])}>{key.replaceAll('_', ' ')}</button>)}</div>
@@ -101,6 +105,7 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
       {!system?.live_enabled && <p className="notice">Live comparison requires the local API opt-in and a configured Gemini key.</p>}
       {error && <p role="alert" className="notice danger">{error}</p>}
     </form></Card>
+    {(quotaLimited || isQuotaLimited(error) || Object.values(sides).some((side) => side.errors.some(isQuotaLimited))) && <QuotaNotice />}
     {(pending || Object.keys(sides).length > 0) && <div className="grid two">
       <Panel name="fixed" side={sides.fixed} status={active === 'fixed' && pending ? 'Running' : undefined} result={result} />
       <Panel name="adaptive" side={sides.adaptive} status={active === 'adaptive' && pending ? 'Running' : undefined} result={result} />
@@ -118,10 +123,11 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
         </div>
         <p className="muted">Percentages use Fixed as the baseline. Review answer quality in the response panels.</p>
       </> : <p>Comparison metrics require two completed executions. The recorded outcomes are shown above.</p>}
-    </Card>}
-    {!result && !pending && recorded?.length ? <Card>
+    </Card>}</>}
+    {(recordedOnly || (!result && !pending)) && recorded?.length ? <Card>
       <div className="card-heading"><h2>Recorded arithmetic comparison</h2><span className="pill">Published evidence</span></div>
       <p>{benchmark?.prompts.arithmetic}</p>
+      <p className="muted">Recorded execution — not a live API call.</p>
       <div className="grid two">{(['fixed', 'adaptive'] as const).map((mode) => {
         const row = recorded.find((attempt) => attempt.mode === mode)
         return row && <div className="comparison-pane" key={mode}><h3>{mode}</h3>
@@ -130,6 +136,7 @@ export function Arena({ system, benchmark, policies, playgroundPending }: {
         </div>
       })}</div>
       <p><Jump to="benchmark">Inspect published comparisons</Jump></p>
-    </Card> : null}
+    </Card> : recordedOnly ? <p role="status">Published comparison unavailable.</p> : null}
+    {recordedOnly && <Jump to="arena">Open live Arena</Jump>}
   </>
 }

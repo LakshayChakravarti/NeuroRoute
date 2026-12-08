@@ -2,6 +2,34 @@
 
 **Adaptive AI Inference Orchestrator**
 
+## NeuroRoute V2
+
+The React workspace shares the Python analyser, planner, calculator, local retrieval, and Gemini provider with the Streamlit app. FastAPI supplies the data and streams real execution events as NDJSON. Playground can inspect those events in React Flow, and Arena runs a fixed baseline followed by the selected adaptive policy.
+
+**Preview Route** evaluates a prompt and compares four validated policy plans without calling Gemini or executing computational nodes. The graph shows planned dependencies and confidence gates. **Recorded Replay** steps through four successful adaptive attempts from the published benchmark. Its source contains ordered node types, recorded answers, and run totals. Node timing, tool outputs, and recorded escalation are unavailable. The benchmark and recorded arithmetic Arena comparison are available in read-only mode.
+
+The published benchmark evaluates the original balanced orchestration configuration. V2 policies have yet to be benchmarked against one another. Gemini quota errors prevented verification of a successful live Arena pair. Monetary cost reduction remains unestablished.
+
+### Run V2
+
+With Python 3.12 and Node 22, install and build from the repository root.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt
+npm ci --prefix frontend
+npm run build --prefix frontend
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Open `http://127.0.0.1:8000` for the compiled app and same-origin API. For development, run the same API command and start `npm run dev --prefix frontend` in a second terminal. Open `http://127.0.0.1:5173` to use the Vite proxy. The Streamlit fallback runs with `.\.venv\Scripts\python.exe -m streamlit run app.py`.
+
+Read-only mode is the default and requires no API key. Use an ignored local `.env` for `GEMINI_API_KEY` and optional `GEMINI_FAST_MODEL`, `GEMINI_ADVANCED_MODEL`, and `GEMINI_VERIFIER_MODEL` role overrides. For local live mode, set `NEUROROUTE_V2_LIVE=1` in the server process environment and keep `NEUROROUTE_ENABLE_LIVE=true`. Role names describe routing intent. Inspect configured model IDs before drawing capability comparisons.
+
+To package the read-only app, use `docker build -t neuroroute-v2 .` and `docker run --rm -p 127.0.0.1:8000:8000 neuroroute-v2`. On a hosted read-only instance, set `NEUROROUTE_PUBLIC_HOSTS` to the comma-separated hostnames the proxy forwards and keep live mode off. The image build excludes local credentials.
+
+## Original Streamlit project
+
 NeuroRoute routes a prompt through a validated execution plan. It can call Gemini, calculate an exact arithmetic result, retrieve evidence from local documents, or request a separate model review. The Streamlit dashboard shows the route that ran, why each node was selected, and what the provider reported.
 
 ## Problem and approach
