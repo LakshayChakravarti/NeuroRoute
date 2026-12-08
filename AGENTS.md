@@ -30,6 +30,9 @@ credentials or expose raw provider errors.
 The smoke command requires a Gemini API key and network access.
 
 Phase 1 verification used Python 3.12.5 and google-genai 1.75.0.
-All 12 provider tests passed. Live discovery and inference remain pending
-until GEMINI_API_KEY is configured. After a successful smoke run, proceed
-to the complexity analyser and execution planner.
+All 13 provider tests passed, and live discovery and inference succeeded
+for three distinct model IDs. The verified local configuration uses
+gemini-3.5-flash-lite (fast), gemini-3-flash-preview (advanced), and
+gemini-3.1-flash-lite (verifier). Tested Pro options hit quota limits.
+The advanced role uses the working Flash preview as a fallback.
+Next phase: complexity analyser and execution planner.

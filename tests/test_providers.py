@@ -44,6 +44,17 @@ def test_models_can_share_one_id(provider):
     assert set(provider.resolve_models(["gemini-test-flash"]).values()) == {"gemini-test-flash"}
 
 
+def test_discovery_prefers_stable_versioned_text_models(provider):
+    assert provider.resolve_models([
+        "gemini-omni-1.2-flash", "gemini-flash-latest", "gemini-3.5-flash",
+        "gemini-4-pro-preview", "gemini-pro-latest", "gemini-3.5-pro",
+    ]) == {
+        "fast": "gemini-3.5-flash",
+        "advanced": "gemini-3.5-pro",
+        "verifier": "gemini-3.5-pro",
+    }
+
+
 def test_configured_models(provider):
     provider.settings.fast_model = "custom-1"
     provider.settings.advanced_model = "custom-2"

@@ -138,11 +138,13 @@ class GeminiProvider:
             if model.startswith("gemini-") and not any(
                 word in model for word in
                 ("image", "audio", "tts", "live", "robotics", "computer-use", "embedding",
-                 "research", "custom", "vision")
+                 "research", "custom", "vision", "omni", "transcribe", "nano-banana")
             )
         ]
-        stable = [model for model in candidates if "preview" not in model and "exp" not in model]
-        ranked = stable + [model for model in candidates if model not in stable]
+        ranked = sorted(
+            candidates,
+            key=lambda model: ("preview" in model or "exp" in model, "latest" in model),
+        )
         fast = next((model for model in ranked if "flash" in model), None)
         advanced = next((model for model in ranked if "-pro" in model), None)
         configured = self.settings.fast_model or self.settings.advanced_model or self.settings.verifier_model
