@@ -40,3 +40,12 @@ It produces a sanitized failed trace. Failed dependencies are skipped downstream
 **What would you improve first?**
 
 Add a larger curated workload and human review, then tune routing thresholds against latency and answer quality. Add semantic retrieval for recall and session quotas before sharing a live deployment widely.
+
+## V2 interfaces
+
+The [V2 architecture diagram](../README.md#architecture) shows how the React workspace shares the original engine with Streamlit. FastAPI serves the production bundle, workspace API, and NDJSON live events. The [original diagram](architecture.svg) documents the V1 path.
+
+- `POST /api/preview` uses the actual analyser and planner without constructing a provider or running nodes. Alternative policies use their default confidence thresholds, while the selected policy can take the submitted override.
+- `GET /api/replay` selects four completed published adaptive attempts. The frontend steps through recorded node order and exposes the recorded answer and run totals after the final step. The published data has no timed node trace.
+- `POST /api/arena/stream` runs the fixed side before the adaptive side. Differences require successful paired results. The recorded comparison is available independently.
+- Read-only mode and quota fallback allow evaluators to use planning and published evidence without credentials. See the [deployment guide](DEPLOYMENT.md).

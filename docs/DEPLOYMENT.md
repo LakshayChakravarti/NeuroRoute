@@ -1,25 +1,29 @@
-# Streamlit Community Cloud
+﻿# Deployment
 
-## Publish a public, read-only demo
+## Single-server V2
 
-1. In your Streamlit Community Cloud workspace, create an app from GitHub and select `LakshayChakravarti/NeuroRoute`, branch `main`, entry point `app.py`.
-2. In **Advanced settings**, select Python **3.12** and add the following to **Secrets**.
+Run the [production setup](../README.md#getting-started) from the repository root. Build React before starting Uvicorn. FastAPI serves `frontend/dist` and same-origin API requests. Keep `NEUROROUTE_V2_LIVE=0` for a public demo. Published evidence, planning, and replay require no Gemini credentials.
 
-   ```toml
-   [neuroroute]
-   NEUROROUTE_ENABLE_LIVE = false
-   ```
+For a hosted environment, set `NEUROROUTE_PUBLIC_HOSTS` in the process environment to a comma-separated list of exact hostnames. Set the reverse proxy to preserve the approved public Host header and terminate HTTPS. Keep the backend private behind the proxy. For local live NDJSON testing, keep response buffering disabled. The Uvicorn command disables trust in forwarded client headers.
 
-3. Deploy and open the generated URL. Check that the sidebar says **Read-only mode**, Benchmark shows **12/12 completed prompt pairs**, and the benchmark CSV downloads. Verify the link from a signed-out window before submitting it.
+Verify the hosted homepage, compiled assets, `/api/health`, Route Preview, Recorded Replay, and Benchmark from a signed-out browser before referencing a hosted URL. Fresh hosted installations have no private history. Local production has been verified. Public V2 hosting remains pending.
 
-All files needed to display benchmark evidence are in the repository. A fresh deployment has no local execution history for Overview and Analytics. Live inference and benchmarking require an explicit click and are disabled in read-only mode.
+## Docker
 
-## Enable live use for a controlled audience
+```bash
+docker build -t neuroroute-v2 .
+docker run --rm -p 127.0.0.1:8000:8000 neuroroute-v2
+```
 
-Use a private app or a controlled demo with a dedicated quota-limited Gemini key. Set `NEUROROUTE_ENABLE_LIVE = true` in the same `[neuroroute]` table and enter your key in the Cloud Secrets editor as `GEMINI_API_KEY`. The optional role IDs and timeout are listed in the [safe template](../.streamlit/secrets.toml.example). Process environment variables and local `.env` values take precedence over the nested Streamlit settings.
+The multi-stage Dockerfile builds the React bundle with Node and packages it with Python and FastAPI. It runs as an unprivileged user and defaults to read-only. The Docker build remains unverified because Docker was unavailable in the release workspace.
 
-Keep `.env` and `.streamlit/secrets.toml` out of Git. The app has no per-visitor quota enforcement. Hosted runtime files can be lost when an instance restarts, while the published evidence is available from GitHub.
+## Streamlit fallback
 
-After deployment, test one factual prompt if you enabled live use. Then record the verified URL in [SUBMISSION.md](SUBMISSION.md).
+Run `python -m streamlit run app.py` with the project virtual environment. For a Streamlit Community Cloud read-only demo, select `app.py` as the entry point, use Python 3.12, and set the app secrets as follows.
 
-[Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Streamlit secrets guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
+```toml
+[neuroroute]
+NEUROROUTE_ENABLE_LIVE = false
+```
+
+Check that the UI shows read-only mode and that the published CSV downloads. The V1 source checkpoint is preserved at [v1.0-stable](https://github.com/LakshayChakravarti/NeuroRoute/tree/v1.0-stable).

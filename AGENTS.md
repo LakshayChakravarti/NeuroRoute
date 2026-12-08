@@ -317,3 +317,9 @@ displayed the same execution. Benchmark showed its empty state.
 - The full Python suite and the React production build are the release checks. See README for setup and DEMO for the quota-resilient walkthrough. Record the read-only demo and verify a hosted URL before claiming deployment.
 
 Phase 3 verification recorded 130 passing Python tests and a successful TypeScript/Vite production build. Chrome opened the built app directly through FastAPI on loopback port 8002. It generated the read-only arithmetic plan, rendered its React Flow graph, stepped through the factual replay to the recorded answer, and loaded the recorded Arena. No Gemini calls were made during Phase 3 verification. Docker was unavailable locally and the image build remains unverified.
+
+## V2.0 release handoff
+
+- Feature development is frozen at the approved application checkpoint `fc8ca7e`. The release preparation updates documentation and integrates four approved screenshots. Preserve the original Streamlit source and published evidence.
+- Release verification passed 130 Python tests and the React production build. The built HTML and JavaScript, read-only status, four policy plans, four replay examples, and published 12-pair benchmark were verified through one FastAPI process. No Gemini calls were made.
+- The [README](README.md) is the default project presentation. Keep `v1.0-stable` at `090bf54`. Use the [demo guide](docs/DEMO.md) for the recording and the [submission handoff](docs/SUBMISSION.md) for the remaining portal fields.

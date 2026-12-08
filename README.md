@@ -1,156 +1,225 @@
-# NeuroRoute
+﻿# NeuroRoute
 
-**Adaptive AI Inference Orchestrator**
+**Think smarter. Compute selectively.**
 
-## NeuroRoute V2
+**Adaptive AI Inference Orchestration & Observability**
 
-The React workspace shares the Python analyser, planner, calculator, local retrieval, and Gemini provider with the Streamlit app. FastAPI supplies the data and streams real execution events as NDJSON. Playground can inspect those events in React Flow, and Arena runs a fixed baseline followed by the selected adaptive policy.
+NeuroRoute turns a prompt into a validated compute plan. It assigns Gemini model roles, runs bounded arithmetic or local document retrieval when needed, and decides whether an answer warrants verification or refinement. Its React workspace lets you inspect why each step was selected and what actually happened.
 
-**Preview Route** evaluates a prompt and compares four validated policy plans without calling Gemini or executing computational nodes. The graph shows planned dependencies and confidence gates. **Recorded Replay** steps through four successful adaptive attempts from the published benchmark. Its source contains ordered node types, recorded answers, and run totals. Node timing, tool outputs, and recorded escalation are unavailable. The benchmark and recorded arithmetic Arena comparison are available in read-only mode.
+![Release](https://img.shields.io/badge/release-v2.0-5530a5) ![Stack](https://img.shields.io/badge/stack-React_·_FastAPI-17635b) ![Verified tests](https://img.shields.io/badge/verified-130_Python_tests-426600)
 
-The published benchmark evaluates the original balanced orchestration configuration. V2 policies have yet to be benchmarked against one another. Gemini quota errors prevented verification of a successful live Arena pair. Monetary cost reduction remains unestablished.
+![NeuroRoute V2 Overview showing the routing illustration and published benchmark section](docs/screenshots/overview.png)
 
-### Run V2
+*Overview of the read-only inference workspace.*
 
-With Python 3.12 and Node 22, install and build from the repository root.
+[Getting started](#getting-started) · [Demo](#demonstration) · [Showcase](#product-showcase) · [Architecture](#architecture) · [Policies](#routing-strategies) · [Benchmark](#published-benchmark) · [Engineering](#engineering-and-security) · [Deployment](#deployment)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt
-npm ci --prefix frontend
-npm run build --prefix frontend
-.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
-```
+## The problem
 
-Open `http://127.0.0.1:8000` for the compiled app and same-origin API. For development, run the same API command and start `npm run dev --prefix frontend` in a second terminal. Open `http://127.0.0.1:5173` to use the Vite proxy. The Streamlit fallback runs with `.\.venv\Scripts\python.exe -m streamlit run app.py`.
+A fixed inference path is easy to operate, but can spend the same model resources on a fact lookup and a multi-step analysis. It can also leave hard requests without the retrieval, exact computation, or review they need. When routing is opaque, users have little control over the trade-off between latency, model usage, and refinement.
 
-Read-only mode is the default and requires no API key. Use an ignored local `.env` for `GEMINI_API_KEY` and optional `GEMINI_FAST_MODEL`, `GEMINI_ADVANCED_MODEL`, and `GEMINI_VERIFIER_MODEL` role overrides. For local live mode, set `NEUROROUTE_V2_LIVE=1` in the server process environment and keep `NEUROROUTE_ENABLE_LIVE=true`. Role names describe routing intent. Inspect configured model IDs before drawing capability comparisons.
+## The solution
 
-To package the read-only app, use `docker build -t neuroroute-v2 .` and `docker run --rm -p 127.0.0.1:8000:8000 neuroroute-v2`. On a hosted read-only instance, set `NEUROROUTE_PUBLIC_HOSTS` to the comma-separated hostnames the proxy forwards and keep live mode off. The image build excludes local credentials.
+A deterministic analyser scores structural and lexical signals including reasoning, ambiguity, risk, arithmetic, evidence needs, and constraints. The planner turns those signals and the selected policy into a validated dependency graph. The executor follows that graph, records completed, failed, and skipped steps, and evaluates confidence before any permitted refinement. This lets NeuroRoute allocate compute and expose its decisions at each execution boundary.
 
-## Original Streamlit project
+| Capability | Why it matters |
+|---|---|
+| Explainable adaptive inference | Scores, routing reasons, model roles, and tool dependencies show why the plan takes a particular path. |
+| Real-time execution streaming | NDJSON events expose actual node transitions and errors while the request runs. |
+| Interactive execution graph | React Flow lets users inspect dependencies, confidence gates, and observed node outcomes. |
+| Four routing policies | Backend presets change verification, refinement, confidence thresholds, and call budgets. |
+| Inference Arena | Runs a fixed Advanced-role baseline followed by the adaptive route on the same input. A recorded arithmetic pair is available offline from Gemini. |
+| Zero-API Route Preview | Compares four plans for one prompt without running tools or reaching Gemini. |
+| Recorded Execution Replay | Steps through published node order and reveals the recorded answer and totals. |
+| Quota-resilient operation | Read-only mode keeps preview, replay, Arena evidence, and benchmarks available without a key. |
+| Comparative evidence | A published CSV and manifest make the original paired experiment auditable, including its failed attempt. |
+| Neobrutalist React workspace | Color, hierarchy, and distinct node states make the composer, graph, and evidence easier to scan. |
 
-NeuroRoute routes a prompt through a validated execution plan. It can call Gemini, calculate an exact arithmetic result, retrieve evidence from local documents, or request a separate model review. The Streamlit dashboard shows the route that ran, why each node was selected, and what the provider reported.
+## Product showcase
 
-## Problem and approach
+### Playground
 
-A fixed inference pipeline spends the same model tier on every request. A short factual question, a calculation, and an answer based on a handbook have different needs. NeuroRoute uses a local complexity assessment to select computational steps, then checks the answer and escalates when the plan and budget allow it.
+![Prompt composer with three model roles, a confidence slider, and four routing policy cards](docs/screenshots/playground.png)
 
-The application exposes five views. Overview summarizes observed executions. AI Playground runs prompts and shows evidence. Execution Graph displays real node outcomes and dependencies. Analytics plots recorded metrics and exports a CSV. Benchmark compares identical prompts across fixed and adaptive pipelines and loads the published results without Gemini credentials.
+*Set a policy and threshold, then run a local live request or preview the plan without spending Gemini quota.*
 
-## System architecture
+### Analytics
+
+![Aggregate latency and token charts for three local demo runs](docs/screenshots/analytics.png)
+
+*These three local demo executions illustrate Analytics. A fresh workspace starts with no local history.*
+
+### Benchmark
+
+![Published fixed and adaptive benchmark table with twelve completed pairs and comparison charts](docs/screenshots/benchmark.png)
+
+*The published results include both pipeline summaries and attempt-level evidence.*
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    U[User prompt] --> A[Local complexity analyser]
-    A --> P[Validated dynamic execution plan]
-    P --> E[Execution engine]
-    subgraph Nodes[Plan-selected nodes]
-      T[Calculator]
-      R[Local retrieval]
-      F[Fast Gemini role]
-      M[Advanced Gemini role]
-      V[Verifier Gemini role]
-    end
-    E -.->|scheduled dependencies| T & R & F & M & V
-    T & R & F & M & V -.->|outputs and errors| E
-    E --> C[Heuristic or verifier confidence]
-    C --> G{Eligible escalation below threshold and within limits?}
-    G -->|Yes, planned advanced refinement| E
-    G -->|No, return available answer and any warnings| O[Final response]
-    E --> Z[Execution traces and metrics]
-    O --> Z
-    L[Defaults: threshold 0.70, 3 model attempts, 1 escalation] -.-> E
+    UI["React + TypeScript workspace"] --> API["FastAPI"]
+    API -->|Preview or live request| Analyse["Local complexity analyser"]
+    Analyse --> Plan["Validated execution planner"]
+    Plan -->|Preview only| Preview["Policy comparison and planned graph"]
+    Preview --> UI
+    Plan -->|Live plan| Engine["Execution engine"]
+    Engine --> Roles["Gemini · Fast, Advanced, Verifier"]
+    Engine --> Tools["Bounded calculator and local TXT / Markdown retrieval"]
+    Roles --> Confidence["Confidence evaluation"]
+    Tools --> Confidence
+    Confidence -->|Below threshold and budget permits| Refine["Conditional escalation"]
+    Refine --> Result["Final answer, metrics and execution trace"]
+    Confidence -->|Finalize| Result
+    Engine -->|Node lifecycle events| Stream["FastAPI NDJSON stream"]
+    Result --> Stream
+    Stream --> UI
+    Evidence["Published benchmark CSV and manifest"] --> API
+    API -->|Published comparisons and replay catalog| UI
+    V1["Streamlit fallback"] --> Analyse
+    Evidence --> V1
 ```
 
-[Standalone architecture diagram](docs/architecture.svg) · [Technical notes](docs/TECHNICAL_NOTES.md)
+### Execution paths
 
-### Complexity assessment and planning
+| Prompt type | Representative path |
+|---|---|
+| Simple fact | Analyse prompt → Fast model |
+| Arithmetic | Analyse prompt → Calculator → Fast model |
+| Local document | Analyse prompt → Retrieval → selected model |
+| Complex reasoning | Analyse prompt → Advanced model → Verifier when planned |
+| Conditional refinement | Initial answer → confidence evaluation → Advanced refinement when the plan permits it |
 
-The analyser makes no model call. It uses a base score of 5 plus capped signals for length, structure, reasoning, task type, math, retrieval, ambiguity, risk, constraints, and dependencies. The total is capped at 100. Scores below 30 are **SIMPLE**, 30–59 are **MEDIUM**, and 60–100 are **COMPLEX**. The assessment includes each signal, detected requirements, and explanations.
+The exact path depends on prompt signals, dependencies, and policy. A preview displays planned operations. A live graph overlays node statuses, model IDs, timing, and usage as the engine reports them. Replay uses published attempt order and run totals. Its source does not contain per-node timing or tool outputs, and the published run recorded zero escalations. Model roles describe responsibilities. Their configured IDs can vary with Gemini access.
 
-A typed plan defines node IDs, dependency order, conditions, and execution limits. Simple and medium prompts start with the Fast role. Complex prompts start with Advanced. Tools precede the answer when needed, and a verifier can review an answer when the assessment and call budget permit it. A medium plan can include a conditional Advanced refinement. Failed dependencies block downstream nodes, and every model attempt, including a verifier call or failure, consumes the budget.
+## Routing strategies
 
-### Computational tools
+| Policy | Priority | Max model attempts | Default threshold | Verification | Escalation |
+|---|---|---:|---:|---|---|
+| Speed First | Prefer the Fast role for low-risk requests where applicable | 2 | 0.70 | When assessment calls for it and budget allows | Disabled |
+| Balanced | Preserve default routing trade-offs | 3 | 0.70 | When assessment calls for it and budget allows | At most one conditional refinement for medium tasks |
+| Quality First | Allocate more of the budget to review | 3 | 0.90 | Medium or complex tasks, plus assessment requirements | At most one conditional refinement for medium tasks |
+| Budget First | Cap model usage at one attempt | 1 | 0.70 | Unavailable within the one-attempt budget | Disabled |
 
-- **Calculator** parses bounded numeric expressions into a restricted Python AST and evaluates allowed operations with decimal arithmetic. It checks expression length, depth, exponents, and result magnitude.
-- **Local retrieval** chunks the bundled TXT and Markdown files, ranks passages by IDF-weighted lexical overlap, and passes the text and chunk IDs to Gemini as evidence. The sample files are fictional.
+These presets are enforced by the backend. Failed calls and verifier calls consume budget. Verification takes precedence when the plan cannot fit both review and refinement. The submitted Playground threshold applies to the selected policy. Preview alternatives use their own defaults. Confidence is a heuristic or structured model judgment and has no empirical calibration.
 
-### Confidence and escalation
+## Published benchmark
 
-Local confidence checks relevancy, requested format, stated uncertainty, and agreement with available tool outputs. A planned verifier call returns validated structured results. Eligible escalation uses the confidence source configured on that node and includes the previous answer and issues. The default threshold is **0.70**, with at most **three model attempts** and **one escalation**. The interface labels the confidence method and warns when the final answer remains below threshold.
+The original balanced configuration completed **12 paired prompts**. The fixed baseline made one direct request to the configured Advanced role. The adaptive route could select tools, model roles, and review.
 
-The three Gemini roles are configurable. The verified run used `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, and `gemini-3.1-flash-lite` for Fast, Advanced, and Verifier. The role names describe where the planner uses each model. Their comparative capability was outside the benchmark's scope.
-
-## Real benchmark results
-
-| Measurement | Fixed | Adaptive |
+| Measure | Fixed | Adaptive |
 |---|---:|---:|
 | Completed executions | 12/12 | 12/12 |
 | Mean latency | 6.41 s | 4.83 s |
 | Median latency | 6.63 s | 1.66 s |
-| Model calls, attempted / successful | 12 / 12 | 16 / 15 |
-| Provider-reported tokens across all attempts | 12,679 | 11,808 |
+| Attempted model calls | 12 | 16 |
+| Successful model calls | 12 | 15 |
+| Provider-reported tokens across recorded attempts | 12,679 | 11,808 |
 | Objective checks passed | 5/6 | 6/6 |
-| Estimated monetary cost | Unavailable | Unavailable |
 
-The adaptive pipeline recorded **24.7% lower mean latency** across the 12 completed pairs. The two retrieval prompts drove the difference. Non-retrieval means were 5.58 s fixed and 5.61 s adaptive, and both complex prompts ran longer on the adaptive route.
+Adaptive mean latency was **24.7% lower** across 12 pairs and median latency was **about 75% lower**. Across the **11 pairs with complete comparable token usage**, adaptive reported **22.1% fewer tokens**.
 
-Adaptive used **22.1% fewer reported tokens across the 11 pairs with complete token totals** (8,991 vs 11,546). One verifier API error required resume. Its attempt and latency remain in the evidence, and its missing token usage prevents a matched token comparison for that prompt. The default benchmark triggered no escalation. A separate Phase 3 run used a 0.90 threshold and verified one live escalation.
+[CSV](evidence/phase5/results.csv) · [Summary](evidence/phase5/summary.json) · [Run manifest](evidence/phase5/runs/80981cc6-8b28-4fc0-bb1f-f297d92e4dfd.json) · [Methodology](evidence/phase5/README.md)
 
-### Methodology
+### Methodology and limitations
 
-Both pipelines start with the same predefined prompts. Fixed calls the configured Advanced role directly. Adaptive uses the complete routing pipeline, with calculator and local evidence where planned. The runner varies pipeline order, persists each attempt, and checks compatible settings before resuming. The fixed pipeline had no local document access. It passed one of two document fact checks, and adaptive passed both with citations.
+- This was one small experimental run. Retrieval drove the overall mean difference. Across ten non-retrieval prompts, mean latency was **5.58 s fixed** and **5.61 s adaptive**. Both complex prompts took longer with adaptive inference.
+- The fixed baseline lacked local document retrieval, so the results compare complete pipelines with different tool access. Objective checks covered six cases per pipeline.
+- Adaptive attempted more model calls. One adaptive verifier request failed, and the benchmark later resumed that case successfully. The failed attempt contributes time and a call, and the affected pair is excluded from the comparable token calculation.
+- These results apply to the original balanced configuration. V2 policies have yet to be benchmarked against one another. Gemini quota errors prevented verification of a successful live V2 Arena pair. The experiment did not establish monetary savings.
 
-Exact checks cover six answers. The other six are available for human review with a rubric. Confidence estimates are uncalibrated and kept separate from correctness scores. No pricing was configured. This small run provides preliminary pipeline measurements and does not establish statistical significance, model rankings, or monetary savings.
+## Technology and repository
 
-[Benchmark analysis and raw evidence](evidence/phase5/README.md)
-
-## Application screenshots
-
-The [screenshot checklist](docs/screenshots/README.md) lists the exact views and filenames for submission. The [demo guide](docs/DEMO.md) covers the live and no-key flows.
-
-## Technology and repository layout
-
-Python 3.11+, Streamlit, the Google Gen AI SDK, Pydantic, pandas, python-dotenv, and pytest. The application was verified with Python 3.12 and Streamlit 1.68.
-
-| Path | Responsibility |
+| Area | Implementation |
 |---|---|
-| `app.py`, `dashboard.py`, `benchmark_view.py` | Streamlit screens, graph rendering, and presentation |
-| `core/` | Assessment, planning, execution, confidence, Gemini, and metrics |
-| `tools/`, `knowledge_base/` | Bounded calculator, lexical retrieval, and fictional documents |
-| `benchmarks/`, `evidence/phase5/` | Runner, dataset, analysis, and publishable live evidence |
-| `scripts/`, `tests/`, `docs/` | Smoke checks, tests, and submission materials |
+| Frontend | React, TypeScript, Vite, Framer Motion |
+| Backend | Python, FastAPI, Pydantic, Uvicorn |
+| AI integration | Google Gen AI SDK with configurable Gemini role IDs |
+| Computational tools | Bounded Python AST and Decimal calculator, lexical retrieval over local TXT and Markdown |
+| Visualization | React Flow, Recharts, Streamlit with pandas for the V1 fallback |
+| Testing and deployment | pytest and HTTPX, Vite production build, multi-stage Docker packaging |
 
-## Installation and launch
+```text
+api/                 FastAPI adapter, event streaming, Arena, and static serving
+core/                Complexity assessment, planning, execution, confidence, metrics
+tools/               Calculator and local document retrieval
+frontend/            React workspace and production build configuration
+knowledge_base/      Fictional sample documents
+benchmarks/          Dataset, runner, and summary calculations
+evidence/phase5/     Published benchmark artifacts
+tests/               Planner, executor, tool, provider, dashboard, and API coverage
+scripts/             Gemini and pipeline smoke checks
+docs/                Demo, deployment, technical notes, and screenshots
+app.py               Original Streamlit entry point
+Dockerfile           Multi-stage packaging for the V2 single-server app
+```
+
+## Getting started
+
+Use Python 3.12, Node.js 22, npm, and Git. Start in **read-only mode** for the walkthrough. It needs no Gemini key.
+
+### Windows PowerShell
 
 ```powershell
 git clone https://github.com/LakshayChakravarti/NeuroRoute.git
 cd NeuroRoute
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m streamlit run app.py
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt
+npm.cmd ci --prefix frontend
+npm.cmd run build --prefix frontend
+$env:NEUROROUTE_V2_LIVE = "0"
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-On macOS or Linux, use `.venv/bin/python` and `cp .env.example .env`. Open the local URL printed by Streamlit. The Benchmark screen displays the published run immediately. For live inference, set `GEMINI_API_KEY` in the ignored `.env` file or process environment and optionally configure the three model IDs from the example. Leaving those fields blank permits provider discovery.
+### Linux and macOS
 
-[Streamlit Community Cloud deployment and secret configuration](docs/DEPLOYMENT.md)
-
-### Reproduce and test
-
-With Gemini configured and the virtual environment active:
-
-```text
-python -m benchmarks.runner --mode quick
-python -m benchmarks.runner --mode full --resume <run-uuid>
-python -m pytest -q
+```bash
+git clone https://github.com/LakshayChakravarti/NeuroRoute.git
+cd NeuroRoute
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-v2.txt
+npm ci --prefix frontend
+npm run build --prefix frontend
+NEUROROUTE_V2_LIVE=0 .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-Quick runs five prompts across the dataset categories. Full runs all twelve and can extend a compatible quick run. Use the printed UUID to resume. The runner stores attempt data and manifests under the ignored `.local/benchmark/` directory. Automated tests use mocked providers for deterministic coverage.
+Open **http://127.0.0.1:8000**. FastAPI serves the built frontend, static assets, and same-origin API.
 
-## Engineering trade-offs and future work
+| Mode | How to start |
+|---|---|
+| Local live Gemini | Copy [`.env.example`](.env.example) to ignored `.env`, set `GEMINI_API_KEY`, and keep `NEUROROUTE_ENABLE_LIVE=true`. Restart Uvicorn with `NEUROROUTE_V2_LIVE=1` in its process environment. Optional role IDs and timeout are in the template. |
+| Frontend development | Start Uvicorn on port 8000. In a second terminal run `npm run dev --prefix frontend` and open **http://127.0.0.1:5173**. Vite proxies the API. |
+| Original Streamlit app | Run `python -m streamlit run app.py` with the project virtual environment. Use the [V1 stable tree](https://github.com/LakshayChakravarti/NeuroRoute/tree/v1.0-stable) for the original checkpoint. |
 
-Rule-based scoring is fast to evaluate and easy to inspect. It can miss implicit intent, symbolic math, and document references. Retrieval is local and lexical. Optional verification can add substantial latency, and model availability depends on the account and quota. The public read-only configuration protects the operator's Gemini quota. Future work includes semantic retrieval, broader quality evaluations with repeated trials, calibrated routing signals, and per-user quotas for a shared live deployment.
+## Demonstration
 
-[Demo guide](docs/DEMO.md) · [Submission copy](docs/SUBMISSION.md) · [Interview notes](docs/TECHNICAL_NOTES.md)
+1. Open **Overview**, then **Playground**. Enter `Calculate (18 + 6) * 3.`
+2. Choose **Preview Route**, compare the four policies, and open **Inspect planned graph**.
+3. Try `Compare rail and road freight for a small warehouse.` Inspect the policy and threshold effects. A conditional node in the graph is a plan, and no answer has been generated.
+4. Open **Recorded Replay** under Execution Graph. Step through arithmetic or local retrieval to reveal the published answer and measured totals.
+5. Open **Recorded Arena** at `/#recorded-arena`, then **Benchmark** for the paired evidence and its qualifications.
+
+For a timed walkthrough and narration, see [Demo guide](docs/DEMO.md).
+
+## Engineering and security
+
+- **130 Python tests passed** in the V2 release check. Run `python -m pytest -q` in the project virtual environment and `npm run build --prefix frontend` for TypeScript and the production bundle.
+- Pydantic validates plan dependencies, confidence conditions, and budgets. Mocked provider tests cover error paths and quota handling. Production verification exercised served assets and the read-only API.
+- Earlier Gemini smoke checks verified real model discovery and inference, and a V2 Playground run verified live NDJSON streaming. Release verification made no Gemini calls.
+- Credentials stay server-side and private environment files and runtime data are ignored by Git. Live V2 requests are loopback-only and require explicit opt-in. The calculator restricts AST operations and operand sizes. Provider errors are sanitized, and the quota state gives users a read-only path forward.
+- The original Streamlit entry point and published evidence remain available. See [Technical notes](docs/TECHNICAL_NOTES.md).
+
+## Deployment
+
+The local FastAPI production build is verified. The [deployment guide](docs/DEPLOYMENT.md) covers the Dockerfile, explicit production hostnames, reverse proxy configuration, and the Streamlit fallback. Docker image building remains unverified because Docker was unavailable. Public V2 hosting remains pending.
+
+## Future scope
+
+Potential extensions include multi-provider routing, context-aware caching, user-managed knowledge bases, data-driven policy tuning, larger reproducible benchmarks, and monetary budgets.
+
+## Author and project
+
+**Lakshay Chakravarti** · [GitHub profile](https://github.com/LakshayChakravarti) · [Repository](https://github.com/LakshayChakravarti/NeuroRoute)
+
+The repository currently has no license file. See [Submission materials](docs/SUBMISSION.md) for the project summary and outstanding submission fields.
