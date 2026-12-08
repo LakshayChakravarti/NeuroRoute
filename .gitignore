@@ -14,3 +14,10 @@ credentials.json
 service-account*.json
 *.pem
 *.key
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+tmp/
+temp/

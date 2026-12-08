@@ -3,6 +3,14 @@
 Read PROJECT_CONTEXT.md for requirements and phase order. Use Python 3.11+
 and the existing Streamlit, Gemini, Pydantic, pandas, and pytest stack.
 
+## Repository
+
+- GitHub repository is `https://github.com/LakshayChakravarti/NeuroRoute.git`.
+- The primary branch is `main`. Keep phase checkpoints in Git and push
+  through `origin` without rewriting remote history.
+- Phases 1 and 2 are complete. Phase 3 is plan execution, confidence
+  evaluation, tool integration and execution metrics.
+
 ## Phase 1
 
 - core/providers.py implements Gemini model discovery, role selection,
