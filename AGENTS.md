@@ -263,8 +263,47 @@ displayed the same execution. Benchmark showed its empty state.
   Chrome rendered all six views. A live Playground request returned 72
   via Calculator → Fast model in 1.12 s with 125 provider-reported tokens.
   The graph showed the same plan and the run appeared in Analytics.
-- Overview, Playground, Execution Graph, Analytics and Benchmark use actual
-  data. Inference Arena is a labeled foundation and links to published
-  comparisons. Live inference currently returns a complete serialized result.
-  The next phase can add execution events, a live Arena comparison, and
-  configurable routing policies while preserving validated plan limits.
+- The initial V2 checkpoint established the frontend, local API and
+  published benchmark views. Phase 2 extends its execution interfaces below.
+
+## NeuroRoute V2 Phase 2
+
+- Launch both local servers using the V2 commands above. Set
+  `NEUROROUTE_V2_LIVE=1` only in the local API terminal when running with
+  Gemini. Live is disabled by default. The original synchronous
+  `POST /api/inference` and Streamlit entry point remain available.
+- `POST /api/inference/stream` emits NDJSON execution events. Each event
+  carries an execution UUID, increasing sequence, UTC timestamp, event type,
+  and stage-specific payload. Events come from actual engine boundaries.
+  The client requires a terminal event and distinguishes incomplete streams.
+  Disconnects stop work at the next event boundary. An already-running
+  synchronous Gemini request can finish or hit its configured timeout.
+- `POST /api/arena/stream` runs Fixed first and Adaptive second, after model
+  discovery. It uses the benchmark's direct Advanced baseline and the same
+  adaptive engine as Playground. Arena comparisons live in the browser
+  session and never alter the published benchmark. A failed or partial side
+  suppresses relative differences. Token comparisons require complete
+  provider totals. Only exact matches to objectively gradable published
+  prompts receive objective checks.
+- `GET /api/policies` exposes the validated presets. The result includes
+  the effective policy and budgets. Playground can override its threshold.
+
+  | Policy | Default threshold | Model attempts | Verification | Escalation |
+  |---|---:|---:|---|---|
+  | Speed First | 0.70 | 2 | Assessment required. Fast for low-risk complex tasks | Disabled |
+  | Balanced | 0.70 | 3 | Assessment required | At most 1 for medium tasks |
+  | Quality First | 0.90 | 3 | Added for medium/complex tasks and assessment requirements | At most 1 for medium tasks |
+  | Budget First | 0.70 | 1 | Omitted with a warning when required | Disabled |
+
+- The live graph uses plan dependencies and recorded node events, rather
+  than guessed runtime stages. It supports inspection while the stream is
+  active and after completion. Leaving Arena cancels its subscription.
+  A public deployment should keep live mode off. A private reverse proxy
+  needs NDJSON buffering disabled and sufficient upstream timeout.
+- Verification passed 125 Python tests and the React production build.
+  In Chrome, Playground streamed Calculator → Fast and returned 72 in
+  1.42 s with 128 reported tokens. Live Arena displayed failed Adaptive
+  attempts alongside completed Fixed answers and withheld comparisons.
+  A final Budget First run through the Vite proxy confirmed the retrieval
+  node and returned Gemini quota exhaustion for both Advanced calls.
+  Mocked integration tests verified the complete comparison and policy paths.

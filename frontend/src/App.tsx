@@ -1,13 +1,14 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Menu, Route, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { navigation } from './components/ui'
 import type { Page } from './components/ui'
-import { Analytics, Arena, Benchmarks, Overview } from './pages/Observability'
+import { Analytics, Benchmarks, Overview } from './pages/Observability'
+import { Arena } from './pages/Arena'
 import { Playground } from './pages/Playground'
 import type { PlaygroundState } from './pages/Playground'
-import { api } from './services/api'
-import type { Benchmark, Metrics, SystemStatus } from './services/api'
+import { api, streamRun } from './services/api'
+import type { Benchmark, Metrics, PolicyName, RoutingPolicy, SystemStatus } from './services/api'
 
 const Graph = lazy(() => import('./pages/Graph').then((module) => ({ default: module.Graph })))
 
@@ -24,7 +25,12 @@ export function App() {
   const [connected, setConnected] = useState<boolean | null>(null)
   const [benchmarkError, setBenchmarkError] = useState<string | null>(null)
   const [historyError, setHistoryError] = useState<string | null>(null)
-  const [state, setState] = useState<PlaygroundState>({ prompt: '', threshold: 0.7, pending: false, error: null, result: null })
+  const [policies, setPolicies] = useState<RoutingPolicy[]>([])
+  const activeRun = useRef<AbortController | null>(null)
+  const [state, setState] = useState<PlaygroundState>({
+    prompt: '', threshold: 0.7, policy: 'balanced', pending: false, error: null, result: null,
+    events: [], started: null, submittedPrompt: '',
+  })
   const reduced = useReducedMotion()
 
   useEffect(() => {
@@ -45,19 +51,35 @@ export function App() {
       .catch(() => { if (active) setBenchmarkError('Published evidence could not be loaded. Check the local API.') })
     void api.history().then((data) => { if (active) setHistory(data) })
       .catch(() => { if (active) setHistoryError('Execution history could not be loaded.') })
-    return () => { active = false }
+    void api.policies().then((data) => { if (active) setPolicies(data) }).catch(() => {})
+    return () => { active = false; activeRun.current?.abort() }
   }, [])
 
+  function selectPolicy(name: PolicyName) {
+    const policy = policies.find((item) => item.name === name)
+    if (policy) setState((old) => ({ ...old, policy: name, threshold: policy.limits.confidence_threshold }))
+  }
+
   async function runInference() {
-    if (state.pending || !system?.live_enabled || !state.prompt.trim()) return
-    setState((previous) => ({ ...previous, pending: true, error: null }))
+    if (activeRun.current || !system?.live_enabled || !state.prompt.trim()) return
+    const controller = new AbortController()
+    activeRun.current = controller
+    const prompt = state.prompt.trim()
+    setState((previous) => ({
+      ...previous, pending: true, error: null, events: [], started: Date.now(), result: null, submittedPrompt: prompt,
+    }))
     try {
-      const data = await api.run(state.prompt, state.threshold)
+      const final = await streamRun('inference', prompt, state.policy, state.threshold, controller.signal, (event) =>
+        setState((previous) => ({ ...previous, events: [...previous.events, event] })))
+      const data = final.data.result
+      if (!data) throw new Error(final.data.error || 'The execution did not return a result.')
       setState((previous) => ({ ...previous, result: data, pending: false }))
       setHistory((previous) => [...previous.filter((row) => row.run_id !== data.metrics.run_id), data.metrics].slice(-100))
     } catch (error) {
-      setState((previous) => ({ ...previous, pending: false,
+      if (!controller.signal.aborted) setState((previous) => ({ ...previous, pending: false,
         error: error instanceof Error ? error.message : 'The local inference request failed.' }))
+    } finally {
+      activeRun.current = null
     }
   }
 
@@ -92,12 +114,14 @@ export function App() {
         <motion.div className="page" key={page} initial={reduced ? false : { opacity: 0, y: 7 }}
           animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
           {page === 'overview' && <Overview system={system} benchmark={benchmark} history={history} benchmarkError={benchmarkError} />}
-          {page === 'playground' && <Playground system={system} state={state}
+          {page === 'playground' && <Playground system={system} state={state} policies={policies} setPolicy={selectPolicy}
             setPrompt={(prompt) => setState((old) => ({ ...old, prompt }))}
             setThreshold={(threshold) => setState((old) => ({ ...old, threshold }))}
             onRun={runInference} />}
-          {page === 'graph' && <Suspense fallback={<p role="status">Loading execution graph…</p>}><Graph result={state.result} /></Suspense>}
-          {page === 'arena' && <Arena />}
+          {page === 'graph' && <Suspense fallback={<p role="status">Loading execution graph…</p>}>
+            <Graph result={state.result} events={state.events} prompt={state.submittedPrompt} pending={state.pending} />
+          </Suspense>}
+          {page === 'arena' && <Arena system={system} benchmark={benchmark} policies={policies} playgroundPending={state.pending} />}
           {page === 'analytics' && <Analytics history={history} error={historyError} />}
           {page === 'benchmark' && <Benchmarks benchmark={benchmark} error={benchmarkError} />}
         </motion.div>

@@ -37,6 +37,16 @@ export interface PlanNode {
   condition: { kind: 'always' } | { kind: 'below_confidence'; source_node_id: string }
 }
 
+export type PolicyName = 'speed' | 'balanced' | 'quality' | 'budget'
+export interface RoutingPolicy {
+  name: PolicyName
+  label: string
+  priority: string
+  limits: { confidence_threshold: number; max_model_calls: number; max_escalations: number }
+  verification: string
+  escalation: string
+}
+
 export interface Trace {
   node_id: string
   node_type: Kind
@@ -46,6 +56,7 @@ export interface Trace {
   model_id: string | null
   output: string | null
   error: string | null
+  provider_status_code?: number | null
   usage: Usage | null
 }
 
@@ -81,6 +92,7 @@ export interface Execution {
     nodes: PlanNode[]
     limits: { confidence_threshold: number; max_model_calls: number; max_escalations: number }
     notes: string[]
+    policy: RoutingPolicy | null
   }
   calculations: Record<string, string>
   retrieved_chunks: { source: string; chunk_id: string; text: string; relevance: number }[]
@@ -101,6 +113,53 @@ export interface Execution {
   warnings: string[]
   errors: string[]
   metrics: Metrics
+}
+
+export interface ArenaSide {
+  answer: string | null
+  metrics: Metrics
+  errors: string[]
+  grade: string | null
+}
+
+export interface ArenaResult {
+  prompt: string
+  fixed: ArenaSide
+  adaptive: ArenaSide
+  execution: Execution
+  differences: {
+    latency_percent: number | null
+    reported_tokens_percent: number | null
+    model_calls: number
+    tool_invocations: number
+  } | null
+}
+
+export type EventType =
+  | 'execution_started' | 'complexity_assessed' | 'plan_generated' | 'node_started' | 'node_completed'
+  | 'node_skipped' | 'node_failed' | 'confidence_evaluated' | 'escalation_triggered'
+  | 'execution_completed' | 'execution_failed' | 'pipeline_started' | 'pipeline_finished'
+
+export interface RunEvent {
+  execution_id: string
+  sequence: number
+  timestamp: string
+  type: EventType
+  data: {
+    policy?: RoutingPolicy
+    assessment?: Execution['assessment']
+    plan?: Execution['plan']
+    trace?: Trace
+    node_id?: string
+    node_type?: Kind
+    reason?: string
+    confidence?: Confidence
+    result?: Execution
+    arena?: ArenaResult
+    error?: string
+    pipeline?: Mode
+    side?: ArenaSide
+  }
 }
 
 type Mode = 'fixed' | 'adaptive'
@@ -163,11 +222,55 @@ export const api = {
   system: () => request<SystemStatus>('system'),
   benchmark: () => request<Benchmark>('benchmark'),
   history: () => request<Metrics[]>('history'),
+  policies: () => request<RoutingPolicy[]>('policies'),
   run: (prompt: string, confidence_threshold: number) => request<Execution>('inference', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt, confidence_threshold }),
   }),
+}
+
+export async function streamRun(
+  endpoint: 'inference' | 'arena', prompt: string, policy: PolicyName,
+  threshold: number | null, signal: AbortSignal, onEvent: (event: RunEvent) => void,
+): Promise<RunEvent> {
+  const response = await fetch(`/api/${endpoint}/stream`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+    body: JSON.stringify({ prompt, policy, confidence_threshold: threshold }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`)
+  }
+  if (!response.body) throw new Error('The server did not provide an execution stream.')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let sequence = 0
+  let executionId: string | null = null
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      for (const line of lines) {
+        if (!line.trim()) continue
+        const event = JSON.parse(line) as RunEvent
+        if (event.sequence !== sequence + 1 || (executionId && event.execution_id !== executionId)) {
+          throw new Error('The execution stream lost its ordering.')
+        }
+        sequence = event.sequence
+        executionId = event.execution_id
+        onEvent(event)
+        if (event.type === 'execution_completed' || event.type === 'execution_failed') return event
+      }
+      if (done) throw new Error('The execution stream ended before a final result arrived.')
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
 }
 
 export const number = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString()

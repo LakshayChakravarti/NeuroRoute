@@ -36,6 +36,46 @@ class ExecutionLimits(BaseModel):
     max_escalations: int = Field(default=1, ge=0, strict=True)
 
 
+class PolicyName(StrEnum):
+    SPEED = "speed"
+    BALANCED = "balanced"
+    QUALITY = "quality"
+    BUDGET = "budget"
+
+
+class RoutingPolicy(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: PolicyName
+    label: str
+    priority: str
+    limits: ExecutionLimits
+    prefer_fast_when_low_risk: bool = False
+    verify_involved: bool = False
+    verification: str
+    escalation: str
+
+
+POLICIES = {
+    policy.name: policy for policy in (
+        RoutingPolicy(name=PolicyName.SPEED, label="Speed First", priority="Prefer a fast first answer.",
+                      limits=ExecutionLimits(max_model_calls=2, max_escalations=0),
+                      prefer_fast_when_low_risk=True, verification="When assessment calls for it",
+                      escalation="Disabled"),
+        RoutingPolicy(name=PolicyName.BALANCED, label="Balanced", priority="Preserve the default routing trade-offs.",
+                      limits=ExecutionLimits(), verification="When assessment calls for it",
+                      escalation="One conditional refinement for medium tasks"),
+        RoutingPolicy(name=PolicyName.QUALITY, label="Quality First", priority="Spend more of the call budget on review.",
+                      limits=ExecutionLimits(confidence_threshold=0.9), verify_involved=True,
+                      verification="Medium and complex tasks, plus assessment requirements",
+                      escalation="One conditional refinement for medium tasks"),
+        RoutingPolicy(name=PolicyName.BUDGET, label="Budget First", priority="Cap model usage at one attempt.",
+                      limits=ExecutionLimits(max_model_calls=1, max_escalations=0),
+                      verification="Unavailable within one call", escalation="Disabled"),
+    )
+}
+
+
 class AlwaysCondition(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -71,9 +111,12 @@ class ExecutionPlan(BaseModel):
     limits: ExecutionLimits
     calculator_expressions: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
+    policy: RoutingPolicy | None = None
 
     @model_validator(mode="after")
     def validate_graph(self) -> "ExecutionPlan":
+        if self.policy is not None and self.policy.limits != self.limits:
+            raise ValueError("Policy and execution limits must agree.")
         prior: dict[str, PlanNode] = {}
         for order, node in enumerate(self.nodes, start=1):
             if node.order != order or node.id in prior:
@@ -134,8 +177,11 @@ class ExecutionPlan(BaseModel):
 
 def build_plan(
     assessment: ComplexityAssessment, limits: ExecutionLimits | None = None,
+    *, policy: RoutingPolicy | None = None,
 ) -> ExecutionPlan:
-    limits = limits if limits is not None else ExecutionLimits()
+    if limits is not None and policy is not None:
+        raise ValueError("Use either execution limits or a routing policy.")
+    limits = policy.limits if policy is not None else limits or ExecutionLimits()
     nodes: list[PlanNode] = []
     notes: list[str] = []
 
@@ -155,14 +201,18 @@ def build_plan(
 
     tool_ids = tuple(node.id for node in nodes)
     complex_task = assessment.category == ComplexityCategory.COMPLEX
-    if complex_task:
+    prefer_fast = bool(policy and policy.prefer_fast_when_low_risk and not assessment.signals.risk)
+    if complex_task and not prefer_fast:
         add("answer", NodeType.ADVANCED_MODEL, "Use the configured advanced role for this complex task.", tool_ids)
     else:
-        add("answer", NodeType.FAST_MODEL, "Use the configured fast role for the initial answer.", tool_ids)
+        reason = ("Speed First selects the fast role for this low-risk task."
+                  if complex_task else "Use the configured fast role for the initial answer.")
+        add("answer", NodeType.FAST_MODEL, reason, tool_ids)
 
     remaining_calls = limits.max_model_calls - 1
     confidence_source = "answer"
-    if assessment.verification_required:
+    extra_verification = bool(policy and policy.verify_involved and assessment.category != ComplexityCategory.SIMPLE)
+    if assessment.verification_required or extra_verification:
         if remaining_calls:
             add("verify", NodeType.VERIFIER, "Review the initial answer using the configured verifier role.",
                 ("answer",))
@@ -186,5 +236,5 @@ def build_plan(
 
     return ExecutionPlan(
         nodes=tuple(nodes), limits=limits, calculator_expressions=assessment.calculator_expressions,
-        notes=tuple(notes),
+        notes=tuple(notes), policy=policy,
     )

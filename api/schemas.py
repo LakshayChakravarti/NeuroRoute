@@ -6,13 +6,24 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from benchmarks.analysis import BenchmarkSummary
 from benchmarks.runner import BenchmarkAttempt
+from core.planner import POLICIES, ExecutionLimits, PolicyName, RoutingPolicy
 
 
 class InferenceRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)]
-    confidence_threshold: float = Field(default=0.7, ge=0, le=1)
+    confidence_threshold: float | None = Field(default=None, ge=0, le=1)
+    policy: PolicyName = PolicyName.BALANCED
+
+    def effective_policy(self) -> RoutingPolicy:
+        policy = POLICIES[self.policy]
+        if self.confidence_threshold is None:
+            return policy
+        limits = ExecutionLimits.model_validate({
+            **policy.limits.model_dump(), "confidence_threshold": self.confidence_threshold,
+        })
+        return policy.model_copy(update={"limits": limits})
 
 
 class SystemStatus(BaseModel):

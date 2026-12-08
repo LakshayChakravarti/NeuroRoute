@@ -1,20 +1,21 @@
 """Execute validated plans with shared tool, model, and confidence state."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
 from typing import Protocol
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from google.genai import types
 from pydantic import BaseModel, ValidationError
 
 from core.complexity import ComplexityAssessment, assess_complexity
 from core.evaluator import ConfidenceAssessment, VerifierJudgment, assess_answer, assess_verification
+from core.events import EventEmitter, ExecutionCancelled, ExecutionEvent
 from core.metrics import ExecutionMetrics, ModelPricing, NodeTrace, collect_metrics, persist_metrics
-from core.planner import BelowConfidenceCondition, ExecutionLimits, ExecutionPlan, NodeType, build_plan
+from core.planner import BelowConfidenceCondition, ExecutionLimits, ExecutionPlan, NodeType, RoutingPolicy, build_plan
 from core.providers import InferenceResult, ModelRole, ProviderError, TokenUsage
 from tools.calculator import CalculatorError, calculate
 from tools.retrieval import DEFAULT_KNOWLEDGE_BASE, RetrievedChunk, retrieve
@@ -116,17 +117,37 @@ class ExecutionEngine:
         self.pricing = dict(pricing or {})
         self.metrics_directory = metrics_directory
 
-    def run(self, prompt: str, limits: ExecutionLimits | None = None) -> ExecutionResult:
+    def run(
+        self, prompt: str, limits: ExecutionLimits | None = None, *,
+        policy: RoutingPolicy | None = None,
+        on_event: Callable[[ExecutionEvent], None] | None = None,
+        run_id: UUID | None = None,
+    ) -> ExecutionResult:
         start = perf_counter()
-        assessment = assess_complexity(prompt)
-        return self.execute(prompt, assessment, build_plan(assessment, limits), _started=start)
+        events = EventEmitter(run_id or uuid4(), on_event)
+        try:
+            events.emit("execution_started", policy=policy)
+            assessment = assess_complexity(prompt)
+            events.emit("complexity_assessed", assessment=assessment)
+            plan = build_plan(assessment, limits, policy=policy)
+            events.emit("plan_generated", plan=plan)
+            result = self.execute(prompt, assessment, plan, _started=start, _events=events)
+        except ExecutionCancelled:
+            raise
+        except Exception:
+            events.emit("execution_failed", error="Execution could not finish.")
+            raise
+        events.emit("execution_completed" if result.metrics.success else "execution_failed", result=result)
+        return result
 
     def execute(
         self, prompt: str, assessment: ComplexityAssessment, plan: ExecutionPlan, *,
         _started: float | None = None,
+        _events: EventEmitter | None = None,
     ) -> ExecutionResult:
         start = perf_counter() if _started is None else _started
-        run_id = uuid4()
+        events = _events or EventEmitter(uuid4(), None)
+        run_id = events.execution_id
         calculations: dict[str, str] = {}
         retrieved_chunks: list[RetrievedChunk] = []
         tool_calculations: dict[str, dict[str, str]] = {}
@@ -165,6 +186,7 @@ class ExecutionEngine:
                     node_id=node.id, node_type=node.type, status="skipped", reason=reason,
                     started_at=started_at, completed_at=started_at, latency_ms=0,
                 ))
+                events.emit("node_skipped", trace=traces[-1])
                 continue
 
             node_start = perf_counter()
@@ -192,12 +214,16 @@ class ExecutionEngine:
             usage = None
             output = None
             error = None
+            provider_status = None
             revised = None
             selected = False
             reason = node.reason
             if source is not None:
                 escalation_count += 1
                 reason = f"{reason} {source.score:.2f} is below {threshold:.2f}."
+                events.emit("escalation_triggered", node_id=node.id, node_type=node.type,
+                            confidence=source, reason=reason)
+            events.emit("node_started", node_id=node.id, node_type=node.type, status="running", reason=reason)
             try:
                 if node.type == NodeType.CALCULATOR:
                     values = {expression: format(calculate(expression), "f")
@@ -253,6 +279,7 @@ class ExecutionEngine:
                 error = str(exc)
             except ProviderError as exc:
                 model_id, usage = exc.model_id, exc.usage
+                provider_status = exc.status_code
                 category = exc.category if exc.category in _PROVIDER_ERROR_CATEGORIES else "api_error"
                 error = f"Gemini request failed ({category})."
             except OSError:
@@ -275,8 +302,12 @@ class ExecutionEngine:
                 node_id=node.id, node_type=node.type, status="failed" if error else "executed",
                 reason=reason, started_at=started_at, completed_at=datetime.now(UTC), latency_ms=latency,
                 model_id=model_id, usage=usage, output=output, error=error,
-                model_completed=result is not None,
+                model_completed=result is not None, provider_status_code=provider_status,
             ))
+            events.emit("node_failed" if error else "node_completed", trace=traces[-1])
+            if node.id in confidence:
+                events.emit("confidence_evaluated", node_id=node.id, node_type=node.type,
+                            confidence=confidence[node.id])
 
         final_confidence = answer_confidence.get(final_id) if final_id is not None else None
         if final_confidence is not None and final_confidence.recommend_escalation:

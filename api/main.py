@@ -1,23 +1,27 @@
 """FastAPI adapter for the existing orchestration engine and published evidence."""
 
 import os
+from contextlib import contextmanager
 from functools import lru_cache
 from threading import Lock
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from api.arena import compare
 from api.schemas import InferenceRequest, PublishedBenchmark, SystemStatus
+from api.streaming import stream
 from benchmarks.analysis import summarize
 from benchmarks.dataset import CASES
 from benchmarks.runner import BenchmarkError, BenchmarkStore, export_csv
 from core.executor import ExecutionEngine, ExecutionResult
+from core.events import EventEmitter
 from core.metrics import ExecutionMetrics
-from core.planner import ExecutionLimits
+from core.planner import POLICIES, RoutingPolicy
 from core.providers import GeminiProvider, GeminiSettings, ProviderError
 from dashboard import METRICS_DIRECTORY, PRICING_PATH, ROOT, load_history, load_pricing
 
@@ -47,7 +51,7 @@ def _live_enabled() -> bool:
 async def _invalid_request(request: Request, _exc: RequestValidationError) -> JSONResponse:
     detail = (
         "Send a prompt between 1 and 10,000 characters and a confidence threshold between 0 and 1."
-        if request.url.path == "/api/inference" else "The request contains invalid input."
+        if request.url.path.startswith(("/api/inference", "/api/arena")) else "The request contains invalid input."
     )
     return JSONResponse(status_code=422, content={"detail": detail})
 
@@ -66,8 +70,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/api/inference", response_model=ExecutionResult)
-def inference(payload: InferenceRequest, request: Request, response: Response) -> ExecutionResult:
+def _authorize(request: Request) -> GeminiSettings:
     origin = request.headers.get("origin")
     if not request.client or request.client.host not in _LOOPBACK_CLIENTS or (origin and origin not in _ORIGINS):
         raise HTTPException(403, "Live inference is limited to the local workspace.")
@@ -78,28 +81,86 @@ def inference(payload: InferenceRequest, request: Request, response: Response) -
         raise HTTPException(503, "Gemini settings are unavailable. Configure GEMINI_API_KEY on the server.")
     if not _live_enabled():
         raise HTTPException(503, "Live mode is disabled. Start the local API with NEUROROUTE_V2_LIVE=1.")
+    return settings
+
+
+@contextmanager
+def _engine(settings: GeminiSettings, *, persist: bool = True, prepare_models: bool = False):
     if not _INFERENCE_LOCK.acquire(blocking=False):
         raise HTTPException(429, "An inference is already running. Wait for it to finish.")
-
     provider = None
     try:
         pricing, invalid_pricing = load_pricing(PRICING_PATH)
         provider = GeminiProvider(settings)
-        result = ExecutionEngine(provider, pricing=pricing, metrics_directory=METRICS_DIRECTORY).run(
-            payload.prompt, ExecutionLimits(confidence_threshold=payload.confidence_threshold),
-        )
-        if invalid_pricing:
-            result.warnings.append("Pricing configuration could not be read. Cost is unavailable.")
-        response.headers["Cache-Control"] = "no-store"
-        return result
-    except (ProviderError, OSError, ValueError):
-        raise HTTPException(502, "The inference could not start. Check local Gemini configuration.") from None
+        if prepare_models:
+            provider.resolve_models(provider.discover_models())
+        yield ExecutionEngine(provider, pricing=pricing, metrics_directory=METRICS_DIRECTORY if persist else None), invalid_pricing
     finally:
         try:
             if provider is not None:
                 provider.close()
         finally:
             _INFERENCE_LOCK.release()
+
+
+@app.get("/api/policies", response_model=list[RoutingPolicy])
+def policies() -> list[RoutingPolicy]:
+    return list(POLICIES.values())
+
+
+@app.post("/api/inference", response_model=ExecutionResult)
+def inference(payload: InferenceRequest, request: Request, response: Response) -> ExecutionResult:
+    settings = _authorize(request)
+    try:
+        with _engine(settings) as (engine, invalid_pricing):
+            result = engine.run(payload.prompt, policy=payload.effective_policy())
+            if invalid_pricing:
+                result.warnings.append("Pricing configuration could not be read. Cost is unavailable.")
+    except (ProviderError, OSError, ValueError):
+        raise HTTPException(502, "The inference could not start. Check local Gemini configuration.") from None
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@app.post("/api/inference/stream")
+def inference_stream(payload: InferenceRequest, request: Request) -> StreamingResponse:
+    settings = _authorize(request)
+
+    def work(run_id, send):
+        def relay(event):
+            if invalid_pricing and (result := event.data.get("result")) is not None:
+                result.warnings.append("Pricing configuration could not be read. Cost is unavailable.")
+            send(event)
+
+        try:
+            with _engine(settings) as (engine, invalid_pricing):
+                engine.run(payload.prompt, policy=payload.effective_policy(), on_event=relay, run_id=run_id)
+        except HTTPException as exc:
+            EventEmitter(run_id, send).emit("execution_failed", error=exc.detail)
+
+    return stream(work)
+
+
+@app.post("/api/arena/stream")
+def arena_stream(payload: InferenceRequest, request: Request) -> StreamingResponse:
+    settings = _authorize(request)
+
+    def work(run_id, send):
+        events = EventEmitter(run_id, send)
+        try:
+            events.emit("execution_started", policy=payload.effective_policy())
+            with _engine(settings, persist=False, prepare_models=True) as (engine, invalid_pricing):
+                result = compare(payload, engine, notify=lambda kind, data: events.emit(kind, **data),
+                                 execution_id=run_id)
+                if invalid_pricing:
+                    result.execution.warnings.append("Pricing configuration could not be read. Cost is unavailable.")
+                events.emit("execution_completed" if result.differences else "execution_failed", arena=result)
+        except HTTPException as exc:
+            events.emit("execution_failed", error=exc.detail)
+        except ProviderError:
+            events.emit("execution_failed", error="Gemini could not make the configured models available.")
+
+    return stream(work)
 
 
 @lru_cache(maxsize=1)

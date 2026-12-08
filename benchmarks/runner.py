@@ -231,7 +231,7 @@ class _ObservedProvider:
         return result
 
 
-def _fixed(
+def run_fixed(
     provider: ModelProvider, prompt: str, pricing: Mapping[str, ModelPricing],
 ) -> tuple[str | None, ExecutionMetrics, tuple[str, ...]]:
     started_at = datetime.now(UTC)
@@ -263,7 +263,7 @@ def _execute(
     observer = _ObservedProvider(provider)
     start = datetime.now(UTC)
     if mode == "fixed":
-        answer, metrics, errors = _fixed(observer, case.prompt, run.config.pricing)
+        answer, metrics, errors = run_fixed(observer, case.prompt, run.config.pricing)
         total_token_calls = int(metrics.reported_usage is not None and metrics.reported_usage.total_tokens is not None)
     else:
         result = ExecutionEngine(observer, pricing=run.config.pricing).run(case.prompt, run.config.limits)

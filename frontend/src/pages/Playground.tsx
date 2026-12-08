@@ -1,8 +1,10 @@
-import { ArrowRight, Calculator, Check, CircleHelp, Database, Gauge, LoaderCircle, Play, Zap } from 'lucide-react'
+import { ArrowRight, Calculator, Check, CircleHelp, Database, Gauge, LoaderCircle, Play } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { Answer, Card, Jump, ModelList, PageHeader, Stat } from '../components/ui'
+import { LiveTimeline } from '../components/LiveTimeline'
+import { PolicyCards } from '../components/PolicyCards'
 import { cost, method, milliseconds, nodeLabels, number } from '../services/api'
-import type { Execution, SystemStatus } from '../services/api'
+import type { Execution, PolicyName, RoutingPolicy, RunEvent, SystemStatus } from '../services/api'
 
 const examples = [
   { name: 'Factual', prompt: 'What is the capital of Japan?' },
@@ -19,14 +21,20 @@ const maxSignal: Record<string, number> = {
 export interface PlaygroundState {
   prompt: string
   threshold: number
+  policy: PolicyName
   pending: boolean
   error: string | null
   result: Execution | null
+  events: RunEvent[]
+  started: number | null
+  submittedPrompt: string
 }
 
-export function Playground({ system, state, setPrompt, setThreshold, onRun }: {
+export function Playground({ system, state, policies, setPolicy, setPrompt, setThreshold, onRun }: {
   system: SystemStatus | null
   state: PlaygroundState
+  policies: RoutingPolicy[]
+  setPolicy: (name: PolicyName) => void
   setPrompt: (value: string) => void
   setThreshold: (value: number) => void
   onRun: () => void
@@ -40,16 +48,17 @@ export function Playground({ system, state, setPrompt, setThreshold, onRun }: {
     <PageHeader title="Playground" description="Run a prompt and inspect the decisions behind the answer." />
     <div className="grid workspace">
       <Card><form onSubmit={submit}>
-        <div className="card-heading"><h2>Compose a prompt</h2><Zap size={22} /></div>
-        <div className="chips" aria-label="Example prompts">{examples.map((example) => <button key={example.name} type="button"
+        <div className="card-heading"><h2>Compose a prompt</h2>
+          <span className="pill">{policies.find((policy) => policy.name === state.policy)?.label || 'Balanced'}</span></div>
+        <div className="chips" aria-label="Example prompts">{examples.map((example) => <button key={example.name} type="button" disabled={pending}
           onClick={() => { setPrompt(example.prompt); if (example.threshold !== undefined) setThreshold(example.threshold) }}>
           {example.name}</button>)}</div>
         <label className="sr-only" htmlFor="prompt">Prompt</label>
-        <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={10000}
+        <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={10000} readOnly={pending}
           placeholder="Ask a question or give NeuroRoute a task…" rows={4} required />
         <div className="threshold">
           <label htmlFor="threshold">Confidence threshold</label><output htmlFor="threshold" className="mono">{threshold.toFixed(2)}</output>
-          <input id="threshold" type="range" min={0} max={1} step={0.01} value={threshold}
+          <input id="threshold" type="range" min={0} max={1} step={0.01} value={threshold} disabled={pending}
             onChange={(event) => setThreshold(Number(event.target.value))} />
         </div>
         <div className="compose-footer"><button type="submit" className="button button-accent"
@@ -58,7 +67,6 @@ export function Playground({ system, state, setPrompt, setThreshold, onRun }: {
           {pending ? 'Running inference…' : 'Run inference'}</button>
           <small className="mono">{prompt.length.toLocaleString()} / 10,000</small>
         </div>
-        {pending && <p role="status" className="muted">Executing the plan. Results appear when the run completes.</p>}
         {!system?.live_enabled && <p className="notice">{!system ? 'Connect the local FastAPI server to check configuration.'
           : system.credentials_configured ? 'Read-only mode. Set NEUROROUTE_V2_LIVE=1 when starting the local API to enable inference.'
             : 'Gemini credentials are unavailable. Set GEMINI_API_KEY on the server to enable inference.'}</p>}
@@ -68,6 +76,8 @@ export function Playground({ system, state, setPrompt, setThreshold, onRun }: {
         <div className="tool-tags"><span><Calculator size={16} /> Calculator</span><span><Database size={16} /> Local retrieval</span></div>
         <small>Tool selection follows the execution plan.</small></Card>
     </div>
+    {policies.length > 0 && <PolicyCards policies={policies} selected={state.policy} onSelect={setPolicy} disabled={pending} />}
+    <LiveTimeline events={state.events} pending={pending} started={state.started} />
     {result && <RunResult result={result} />}
   </>
 }
@@ -90,6 +100,7 @@ function RunResult({ result }: { result: Execution }) {
         {result.warnings.map((warning) => <p key={warning} className="notice">{warning}</p>)}
       </Card>
       <Card><div className="card-heading"><h2>Complexity</h2><span className="pill tone-lavender">{assessment.category}</span></div>
+        <p className="muted">Local heuristic · {plan.policy?.label || 'Default routing'}</p>
         <div className="score-layout"><div className="gauge" style={{ '--angle': `${assessment.score}%` } as React.CSSProperties}>
           <span><strong>{assessment.score}</strong><small> / 100</small></span>
         </div><div><b>{assessment.task_type.replaceAll('_', ' ')}</b>
@@ -110,6 +121,7 @@ function RunResult({ result }: { result: Execution }) {
           </li>
         })}</ol>
         <p className="muted">Budget: {plan.limits.max_model_calls} model attempts · {plan.limits.max_escalations} escalation</p>
+        <p className="mono">{metrics.selected_path.map((kind) => nodeLabels[kind]).join(' → ') || 'No executed path'}</p>
       </Card>
       <Card tone="lavender"><div className="card-heading"><h2>Confidence</h2><CircleHelp size={22} /></div>
         {confidence ? <>

@@ -171,12 +171,40 @@ progress { accent-color: #7655c8; width: 100%; height: 10px; }
 .inspector dt { font-weight: 700; }.inspector dd { margin: 0; font-family: var(--mono); }
 .spinner { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.policy-field { min-width: 0; margin: 14px 0; padding: 0; border: 0; }
+.policy-field legend { font: 700 1.26rem var(--display); padding: 0 0 9px; }
+.policy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.policy-card { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 11px;
+  border: 2px solid var(--ink); border-radius: 11px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.policy-card:hover { transform: translateY(-2px); }
+.policy-selected { box-shadow: 4px 4px var(--ink); }
+.policy-card span { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.policy-card input { margin-left: auto; accent-color: #181818; }
+.policy-card small, .policy-card code { font-size: .72rem; line-height: 1.35; white-space: normal; }
+.timeline-stage { display: flex; align-items: center; gap: 8px; }
+.timeline-stage code { margin-left: auto; }
+.live-steps { margin: 12px 0; padding: 0; list-style: none; }
+.live-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 7px; border-bottom: 1px solid #d8d3c6; padding: 9px 8px; }
+.live-steps small, .live-steps code { display: block; font-size: .74rem; }
+.live-steps li > code { grid-column: 2 / -1; }
+.pill-running { background: var(--sky); }
+.live-active { animation: active-pulse 1.5s ease-in-out infinite; }
+@keyframes active-pulse { 50% { outline: 3px solid #7655c8; outline-offset: 3px; } }
+.arena-panel { min-width: 0; }
+.arena-panel p[role="status"] { display: flex; align-items: center; gap: 7px; }
+.arena-stats { display: flex; gap: 11px; flex-wrap: wrap; margin: 14px 0; }
+.arena-stats > span { flex: 1 1 100px; min-width: 0; border: 1.5px solid var(--ink); padding: 8px; border-radius: 7px; background: #fffdf6; }
+.arena-stats small { display: block; }
+.arena-stats b { font-family: var(--display); }
+.arena-answer { background: white; padding: 15px; border: 2px solid var(--ink); border-radius: 10px; }
 
 @media (max-width: 1120px) {
   .app-shell { grid-template-columns: 194px minmax(0, 1fr); }
   .hero h1 { font-size: clamp(2.4rem, 5.5vw, 4.7rem); }
 }
 @media (max-width: 860px) {
+  .policy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid.workspace, .grid.overview-details, .grid.graph-layout { grid-template-columns: 1fr; }
   .hero { min-height: 250px; }

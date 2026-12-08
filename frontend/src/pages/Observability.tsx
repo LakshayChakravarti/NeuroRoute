@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDownRight, Braces, CheckCircle2, Database, Download, FlaskConical, GitBranch, Timer } from 'lucide-react'
+import { Braces, CheckCircle2, Database, Download, FlaskConical, Timer } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Answer, Card, Empty, Jump, ModelList, PageHeader, RouteArt, Stat } from '../components/ui'
 import { cost, milliseconds, nodeLabels, number } from '../services/api'
@@ -162,14 +162,4 @@ export function Benchmarks({ benchmark, error }: { benchmark: Benchmark | null; 
         })}</div>
       </Card>
     </>}</>
-}
-
-export function Arena() {
-  return <><PageHeader title="Inference Arena" description="A workspace for inspecting fixed and adaptive executions side by side." />
-    <div className="grid two"><Card tone="lavender"><ArrowDownRight size={30} /><h2>Fixed pipeline</h2><p>Direct Advanced model execution.</p></Card>
-      <Card tone="lime"><GitBranch size={30} /><h2>Adaptive pipeline</h2><p>Plan-driven model and tool execution.</p></Card></div>
-    <Empty title="Live comparison is planned" action={<Jump to="benchmark" accent>Explore published comparisons</Jump>}>
-      The Arena foundation is ready for the next implementation phase. Recorded Gemini responses and measured comparisons are available in Benchmark.
-    </Empty>
-  </>
 }

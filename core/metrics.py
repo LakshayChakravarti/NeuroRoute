@@ -29,6 +29,7 @@ class NodeTrace(BaseModel):
     usage: TokenUsage | None = None
     output: str | None = None
     error: str | None = None
+    provider_status_code: int | None = None
 
 
 class ModelPricing(BaseModel):
