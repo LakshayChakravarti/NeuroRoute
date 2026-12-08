@@ -8,7 +8,7 @@ and the existing Streamlit, Gemini, Pydantic, pandas, and pytest stack.
 - GitHub repository is `https://github.com/LakshayChakravarti/NeuroRoute.git`.
 - The primary branch is `main`. Keep phase checkpoints in Git and push
   through `origin` without rewriting remote history.
-- Phases 1 through 3 are complete. Phase 4 is the Streamlit dashboard.
+- Phases 1 through 4 are complete. Phase 5 is the fixed-versus-adaptive benchmark.
 
 ## Phase 1
 
@@ -34,6 +34,7 @@ credentials or expose raw provider errors.
     .\.venv\Scripts\python.exe -m scripts.gemini_smoke
     .\.venv\Scripts\python.exe -m scripts.pipeline_smoke --smoke
     .\.venv\Scripts\python.exe -m scripts.pipeline_smoke --prompt "Calculate (18 + 6) * 3." --metrics-dir .local/metrics
+    .\.venv\Scripts\python.exe -m streamlit run app.py
 
 The smoke command requires a Gemini API key and network access.
 
@@ -129,11 +130,35 @@ The heuristic stayed at 0.86 and the response carried an uncertainty warning.
 The advanced role is configured for a Flash preview model and its relative
 capability has not been established by these runs.
 
-### Phase 4 handoff
+## Phase 4
 
-Build the Streamlit Overview, AI Playground, Execution Graph, Analytics and
-Benchmark pages from PROJECT_CONTEXT.md. Reuse `ExecutionEngine.run` in
-the Playground, render actual traces alongside plan nodes, and plot actual
-metrics records. Label confidence methods, unavailable costs, skipped or
-failed nodes, and uncertainty warnings. The fixed-versus-adaptive benchmark
-runner and CSV export follow in Phase 5.
+- `app.py` is the Streamlit entry point. It uses `dashboard.py` for local
+  metadata loading, CSV-ready analytics, and DOT graph generation.
+  `.streamlit/config.toml` sets the dark theme and hides uncaught error details.
+- **Overview** shows the configured model roles and observed aggregates.
+  **AI Playground** runs `ExecutionEngine.run` on submit and displays the
+  response, plan, confidence and tool evidence. Examples set widget values
+  without invoking Gemini. Escalation sets the threshold to 0.90.
+- **Execution Graph** uses the actual plan dependencies and node traces.
+  The timeline also works independently of Graphviz. Full traces and prompts
+  are retained in the current session for at most 30 runs. They are cleared
+  on a new browser session.
+- **Analytics** combines session records with metadata JSON in
+  `.local/metrics/`, keyed by run ID. Records contain a UTC timestamp and
+  complexity category for new runs. Older metadata may lack complexity.
+  Missing token and pricing data stays unavailable. The CSV includes
+  metadata only. Optional pricing in `.local/pricing.json` is a JSON object
+  keyed by model ID, with `input_usd_per_million`, `output_usd_per_million`,
+  and optional `cached_input_usd_per_million` for each entry.
+- **Benchmark** reads `.local/benchmark/results.csv` when present. Required
+  columns are `prompt_id`, `mode`, `latency_ms` and `model_calls`. No runner
+  exists in Phase 4. Phase 5 should use matching prompt IDs for both modes,
+  run the advanced role for fixed inference, reuse the engine for adaptive
+  inference, and export real results including usage, cost availability,
+  outputs for human review, and escalation data.
+
+Verified on Streamlit 1.68.0 with 95 automated tests, including the 88 backend
+tests and 7 dashboard tests. Chrome rendered all five sections. One live
+calculator request returned 72 using the calculator and gemini-3.5-flash-lite,
+with 1.85 s end-to-end latency and 125 reported tokens. The graph and Analytics
+displayed the same execution. Benchmark showed its empty state.

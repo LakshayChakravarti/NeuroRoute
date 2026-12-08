@@ -291,6 +291,7 @@ class ExecutionEngine:
         metrics = collect_metrics(
             run_id, (perf_counter() - start) * 1000, traces, escalation_count,
             final_confidence, final_id is not None, self.pricing,
+            complexity_category=assessment.category,
         )
         if self.metrics_directory is not None:
             try:

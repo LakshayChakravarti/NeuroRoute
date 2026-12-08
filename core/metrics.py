@@ -2,7 +2,7 @@
 
 import os
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Literal
@@ -10,6 +10,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from core.complexity import ComplexityCategory
 from core.evaluator import ConfidenceAssessment
 from core.planner import NodeType
 from core.providers import TokenUsage
@@ -53,6 +54,8 @@ class ExecutionMetrics(BaseModel):
     confidence_method: Literal["heuristic", "verifier_model"] | None
     success: bool
     estimated_cost_usd: float | None
+    complexity_category: ComplexityCategory | None = None
+    recorded_at: datetime | None = None
 
 
 def _estimate(trace: NodeTrace, pricing: Mapping[str, ModelPricing]) -> float | None:
@@ -79,6 +82,8 @@ def collect_metrics(
     confidence: ConfidenceAssessment | None,
     success: bool,
     pricing: Mapping[str, ModelPricing],
+    *,
+    complexity_category: ComplexityCategory | None = None,
 ) -> ExecutionMetrics:
     attempted = [trace for trace in traces if trace.status != "skipped"]
     models = [trace for trace in attempted if trace.node_type.model_role is not None]
@@ -102,6 +107,7 @@ def collect_metrics(
         success=success,
         estimated_cost_usd=sum(cost for cost in costs if cost is not None)
         if costs and all(cost is not None for cost in costs) else None,
+        complexity_category=complexity_category, recorded_at=datetime.now(UTC),
     )
 
 
