@@ -6,7 +6,23 @@ Run the [production setup](../README.md#getting-started) from the repository roo
 
 For a hosted environment, set `NEUROROUTE_PUBLIC_HOSTS` in the process environment to a comma-separated list of exact hostnames. Set the reverse proxy to preserve the approved public Host header and terminate HTTPS. Keep the backend private behind the proxy. For local live NDJSON testing, keep response buffering disabled. The Uvicorn command disables trust in forwarded client headers.
 
-Verify the hosted homepage, compiled assets, `/api/health`, Route Preview, Recorded Replay, and Benchmark from a signed-out browser before referencing a hosted URL. Fresh hosted installations have no private history. Local production has been verified. Public V2 hosting remains pending.
+Verify the hosted homepage, compiled assets, `/api/health`, Route Preview, Recorded Replay, and Benchmark from a signed-out browser before referencing a hosted URL. Fresh hosted installations have no private history.
+
+### Opt in to the hosted live demo on Render
+
+Set these runtime environment variables and redeploy the latest `main`.
+
+```text
+NEUROROUTE_PUBLIC_HOSTS=neuroroute-wea1.onrender.com
+NEUROROUTE_V2_LIVE=1
+NEUROROUTE_HOSTED_LIVE=1
+NEUROROUTE_ENABLE_LIVE=true
+GEMINI_API_KEY=<set privately in Render>
+```
+
+Check that `/api/system` returns `live_enabled: true`. Live requests must send the matching HTTPS Origin. The hosted endpoints share a rolling limit of 10 requests per hour per process, in addition to existing concurrency and model-call limits. Use one worker and one instance for this budget. It resets on process restart. Hosted prompts are excluded from local metrics files. The HTTPS Origin check protects browser traffic. It does not authenticate callers, so use a quota-limited Gemini key for the public demo.
+
+With no model overrides, the provider discovers role IDs automatically. The previously verified role IDs were `gemini-3.5-flash-lite` for `GEMINI_FAST_MODEL`, `gemini-3-flash-preview` for `GEMINI_ADVANCED_MODEL`, and `gemini-3.1-flash-lite` for `GEMINI_VERIFIER_MODEL`. Set these optional overrides if those IDs are available to the Render key and you want to use the verified routing configuration.
 
 ## Docker
 

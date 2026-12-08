@@ -207,12 +207,12 @@ For a timed walkthrough and narration, see [Demo guide](docs/DEMO.md).
 - **130 Python tests passed** in the V2 release check. Run `python -m pytest -q` in the project virtual environment and `npm run build --prefix frontend` for TypeScript and the production bundle.
 - Pydantic validates plan dependencies, confidence conditions, and budgets. Mocked provider tests cover error paths and quota handling. Production verification exercised served assets and the read-only API.
 - Earlier Gemini smoke checks verified real model discovery and inference, and a V2 Playground run verified live NDJSON streaming. Release verification made no Gemini calls.
-- Credentials stay server-side and private environment files and runtime data are ignored by Git. Live V2 requests are loopback-only and require explicit opt-in. The calculator restricts AST operations and operand sizes. Provider errors are sanitized, and the quota state gives users a read-only path forward.
+- Credentials stay server-side and private environment files and runtime data are ignored by Git. Live V2 requests are loopback-only by default. Hosted live inference requires a separate opt-in, an approved HTTPS origin, and a shared request budget. The calculator restricts AST operations and operand sizes. Provider errors are sanitized, and the quota state gives users a read-only path forward.
 - The original Streamlit entry point and published evidence remain available. See [Technical notes](docs/TECHNICAL_NOTES.md).
 
 ## Deployment
 
-The local FastAPI production build is verified. The [deployment guide](docs/DEPLOYMENT.md) covers the Dockerfile, explicit production hostnames, reverse proxy configuration, and the Streamlit fallback. Docker image building remains unverified because Docker was unavailable. Public V2 hosting remains pending.
+The local FastAPI production build is verified. The [deployment guide](docs/DEPLOYMENT.md) covers the Dockerfile, hosted live opt-in on Render, and the Streamlit fallback. Docker image building remains unverified in the local workspace.
 
 ## Future scope
 

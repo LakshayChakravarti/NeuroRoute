@@ -2,9 +2,11 @@
 
 import os
 import re
+from collections import deque
 from contextlib import contextmanager
 from functools import lru_cache
 from threading import Lock
+from time import monotonic
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -39,6 +41,10 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=sorted(_LOCAL_HOSTS | _P
 _ORIGINS = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (5173, 8000)}
 _LOOPBACK_CLIENTS = {"127.0.0.1", "::1"}
 _INFERENCE_LOCK = Lock()
+_HOSTED_LIMIT_LOCK = Lock()
+_HOSTED_ATTEMPTS: deque[float] = deque()
+_HOSTED_REQUEST_LIMIT = 10
+_HOSTED_WINDOW_SECONDS = 3600
 _EVIDENCE = ROOT / "evidence" / "phase5" / "results.csv"
 _PUBLISHED_RUN = UUID("80981cc6-8b28-4fc0-bb1f-f297d92e4dfd")
 
@@ -54,6 +60,27 @@ def _live_enabled() -> bool:
     opt_in = os.getenv("NEUROROUTE_V2_LIVE", "").strip().lower() in {"1", "true"}
     app_enabled = os.getenv("NEUROROUTE_ENABLE_LIVE", "true").strip().lower() in {"1", "true", "yes", "on"}
     return opt_in and app_enabled
+
+
+def _hosted_live(host: str | None) -> bool:
+    return host in _PUBLIC_HOSTS and os.getenv("NEUROROUTE_HOSTED_LIVE", "").strip().lower() in {"1", "true"}
+
+
+def _local_client(request: Request) -> bool:
+    return (request.url.hostname in _LOCAL_HOSTS and request.client is not None
+            and request.client.host in _LOOPBACK_CLIENTS)
+
+
+def _reserve_hosted_request() -> None:
+    with _HOSTED_LIMIT_LOCK:
+        now = monotonic()
+        while _HOSTED_ATTEMPTS and now - _HOSTED_ATTEMPTS[0] >= _HOSTED_WINDOW_SECONDS:
+            _HOSTED_ATTEMPTS.popleft()
+        if len(_HOSTED_ATTEMPTS) >= _HOSTED_REQUEST_LIMIT:
+            retry_after = int(_HOSTED_WINDOW_SECONDS - (now - _HOSTED_ATTEMPTS[0])) + 1
+            raise HTTPException(429, "Hosted demo usage limit reached. Try Route Preview or Recorded Replay.",
+                                headers={"Retry-After": str(retry_after)})
+        _HOSTED_ATTEMPTS.append(now)
 
 
 @app.exception_handler(RequestValidationError)
@@ -72,7 +99,7 @@ def system(request: Request) -> SystemStatus:
               for role in ("fast", "advanced", "verifier")}
     return SystemStatus(credentials_configured=settings is not None,
                         live_enabled=settings is not None and _live_enabled()
-                        and request.url.hostname in _LOCAL_HOSTS, models=models)
+                        and (_local_client(request) or _hosted_live(request.url.hostname)), models=models)
 
 
 @app.get("/api/health")
@@ -81,19 +108,25 @@ def health() -> dict[str, str]:
 
 
 def _authorize(request: Request) -> GeminiSettings:
+    host = request.url.hostname
+    local = _local_client(request)
+    hosted = not local and _hosted_live(host)
     origin = request.headers.get("origin")
     same_origin = f"{request.url.scheme}://{request.url.netloc}"
-    if (request.url.hostname not in _LOCAL_HOSTS or not request.client
-            or request.client.host not in _LOOPBACK_CLIENTS
-            or (origin and origin not in _ORIGINS and origin != same_origin)):
-        raise HTTPException(403, "Live inference is limited to the local workspace.")
-    if request.headers.get("sec-fetch-site") == "cross-site":
-        raise HTTPException(403, "Live inference requires the local workspace.")
+    if hosted:
+        # TLS terminates at Render. Match the configured HTTPS origin without trusting forwarded headers.
+        valid_origin = origin == f"https://{host}"
+    else:
+        valid_origin = local and (not origin or origin in _ORIGINS or origin == same_origin)
+    if not valid_origin or request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "Live inference requires an authorized workspace origin.")
     settings = _settings()
     if settings is None:
         raise HTTPException(503, "Gemini settings are unavailable. Configure GEMINI_API_KEY on the server.")
     if not _live_enabled():
-        raise HTTPException(503, "Live mode is disabled. Start the local API with NEUROROUTE_V2_LIVE=1.")
+        raise HTTPException(503, "Live mode is disabled.")
+    if hosted:
+        _reserve_hosted_request()
     return settings
 
 
@@ -136,7 +169,7 @@ def preview(payload: InferenceRequest, response: Response) -> RoutePreview:
 def inference(payload: InferenceRequest, request: Request, response: Response) -> ExecutionResult:
     settings = _authorize(request)
     try:
-        with _engine(settings) as (engine, invalid_pricing):
+        with _engine(settings, persist=_local_client(request)) as (engine, invalid_pricing):
             result = engine.run(payload.prompt, policy=payload.effective_policy())
             if invalid_pricing:
                 result.warnings.append("Pricing configuration could not be read. Cost is unavailable.")
@@ -149,6 +182,7 @@ def inference(payload: InferenceRequest, request: Request, response: Response) -
 @app.post("/api/inference/stream")
 def inference_stream(payload: InferenceRequest, request: Request) -> StreamingResponse:
     settings = _authorize(request)
+    persist = _local_client(request)
 
     def work(run_id, send):
         def relay(event):
@@ -157,7 +191,7 @@ def inference_stream(payload: InferenceRequest, request: Request) -> StreamingRe
             send(event)
 
         try:
-            with _engine(settings) as (engine, invalid_pricing):
+            with _engine(settings, persist=persist) as (engine, invalid_pricing):
                 engine.run(payload.prompt, policy=payload.effective_policy(), on_event=relay, run_id=run_id)
         except HTTPException as exc:
             EventEmitter(run_id, send).emit("execution_failed", error=exc.detail)
