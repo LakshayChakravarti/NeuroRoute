@@ -4,6 +4,8 @@
 
 **Adaptive AI Inference Orchestration & Observability**
 
+**[Open the live app](https://neuroroute-wea1.onrender.com) · [Watch the demo video](https://drive.google.com/file/d/11fehi6LxA4RS7p6XH3We4-qTJIcxtzAd/view?usp=drive_link)**
+
 NeuroRoute turns a prompt into a validated compute plan. It assigns Gemini model roles, runs bounded arithmetic or local document retrieval when needed, and decides whether an answer warrants verification or refinement. Its React workspace lets you inspect why each step was selected and what actually happened.
 
 ![Release](https://img.shields.io/badge/release-v2.0-5530a5) ![Stack](https://img.shields.io/badge/stack-React_·_FastAPI-17635b) ![Verified tests](https://img.shields.io/badge/verified-130_Python_tests-426600)
